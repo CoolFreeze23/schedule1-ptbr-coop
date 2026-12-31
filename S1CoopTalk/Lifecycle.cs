@@ -5,28 +5,38 @@ using Il2CppFishNet.Connection;
 using Il2CppFishNet.Object;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.GameTime;
-using Il2CppScheduleOne.Networking;
 using Il2CppScheduleOne.Persistence;
 using Il2CppScheduleOne.PlayerScripts;
 using Il2CppScheduleOne.UI;
 using Il2CppScheduleOne.UI.MainMenu;
 using Il2CppScheduleOne.Vehicles;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace S1CoopTalk
 {
     /// <summary>Joining, leaving and saving: players must not lose what they carry, or get stuck on a screen.</summary>
     internal static class Lifecycle
     {
-        private const float RetryAfter = 15f, SleepWaitLimit = 20f, ScreenCloseDelay = 10f;
+        private const float RetryAfter = 15f, ScreenCloseDelay = 10f;
+        private const float NightCheckSeconds = 0.25f, HostWordSeconds = 5f, SilentLimit = 20f, WaitLimit = 60f, StateDelay = 1.5f;
         private static float _closeScreenAt = -1f;
         private const int MaxRetries = 4;
         private const int WaitingForHostPhase = 3;
+        private const string HostNight = "j0", StillReading = "1", AllRead = "0";
 
         private static readonly List<(int index, Player player)> Hidden = new List<(int, Player)>();
-        private static float _loadSince = -1f, _nextRetry, _sleepWaitSince = -1f;
+        private static float _loadSince = -1f, _nextRetry;
+        private static float _nextNightCheck, _nextHostWord, _nightSince = -1f, _waitSince = -1f, _hostWordAt = -1f, _hostDoneAt = -1f;
+        private static bool _hostReading;
         private static int _retries;
-        private static bool _sawClient, _everServer;
+        private static bool _sawClient, _everServer, _leaving, _explainLoss;
+
+        /// <summary>
+        /// On the host, while a player who leaves is still there and has not been saved yet. Whatever changes in their
+        /// inventory now is saved with them.
+        /// </summary>
+        public static event Action<Player> Leaving;
 
         public static void Install()
         {
@@ -34,13 +44,18 @@ namespace S1CoopTalk
             Repairs.Patch(typeof(Player), nameof(Player.PreDestroyClientObjects), self, prefix: nameof(OnClientLeaving));
             Repairs.Patch(typeof(PlayerManager), nameof(PlayerManager.WriteData), self, prefix: nameof(HideUnloadedPlayers), finalizer: nameof(RestorePlayers));
             Repairs.Patch(typeof(PlayerManager), nameof(PlayerManager.SavePlayer), self, prefix: nameof(OnlyLoadedPlayers));
-            Repairs.Patch(typeof(LoadManager), nameof(LoadManager.StartGame), self, prefix: nameof(MarkLobbyNotReady));
             Repairs.Patch(typeof(VehicleManager), nameof(VehicleManager.GetSaveString), self, prefix: nameof(ForgetDestroyedVehicles));
+            Net.On(HostNight, (who, a, b, state) =>
+            {
+                _hostWordAt = Time.unscaledTime;
+                _hostDoneAt = state == AllRead ? Time.unscaledTime : -1f;
+            });
         }
 
         public static void Reset()
         {
-            _sleepWaitSince = -1f;
+            _nightSince = _waitSince = _hostWordAt = _hostDoneAt = -1f;
+            _hostReading = false;
         }
 
         // ---- Someone leaves ----
@@ -55,6 +70,8 @@ namespace S1CoopTalk
                 if (__instance == null || __0 == null || __instance.Owner == null || __instance.Owner.ClientId != __0.ClientId)
                     return false;
 
+                if (!__instance.IsLocalPlayer)
+                    Announce(__instance);
                 if (__instance.PlayerLoaded && !__instance.IsLocalPlayer && !string.IsNullOrEmpty(__instance.PlayerCode)
                     && !Singleton<LoadManager>.Instance.IsLoading)
                 {
@@ -82,6 +99,11 @@ namespace S1CoopTalk
                 Sync.Note("Leaving player: " + e.Message);
             }
             return false;
+        }
+
+        private static void Announce(Player leaving)
+        {
+            Parts.Raise(Leaving, leaving);
         }
 
         // ---- Saving ----
@@ -113,20 +135,6 @@ namespace S1CoopTalk
 
         private static bool OnlyLoadedPlayers(Player __0) => __0 != null && __0.PlayerLoaded;
 
-        private static void MarkLobbyNotReady()
-        {
-            try
-            {
-                Lobby lobby = PersistentSingleton<Lobby>.Instance;
-                if (lobby != null && lobby.IsHost)
-                    lobby.SetLobbyData("ready", "false");
-            }
-            catch (Exception e)
-            {
-                Sync.Note("Lobby state: " + e.Message);
-            }
-        }
-
         private static void ForgetDestroyedVehicles(VehicleManager __instance)
         {
             for (int i = __instance.PlayerOwnedVehicles.Count - 1; i >= 0; i--)
@@ -141,6 +149,7 @@ namespace S1CoopTalk
             try
             {
                 WatchLoading();
+                ExplainLoss();
                 WatchSleep();
             }
             catch (Exception e)
@@ -163,6 +172,15 @@ namespace S1CoopTalk
             }
         }
 
+        private static void ExplainLoss()
+        {
+            if (!_explainLoss || Singleton<LoadManager>.Instance.IsLoading || SceneManager.GetActiveScene().name != "Menu"
+                || !Singleton<MainMenuPopup>.InstanceExists)
+                return;
+            _explainLoss = false;
+            Singleton<MainMenuPopup>.Instance.Open(Text.Ui("load_lost_title"), Text.Ui("load_lost_body"), true);
+        }
+
         private static void WatchLoading()
         {
             CloseLeftoverLoadingScreen();
@@ -174,12 +192,24 @@ namespace S1CoopTalk
                 _loadSince = -1f;
                 _sawClient = _everServer = false;
                 _retries = 0;
+                _leaving = load.IsGameLoaded;
                 return;
             }
             if (_loadSince < 0f)
             {
                 _loadSince = Time.unscaledTime;
+                // This screen belongs to a new load. The way back to the menu after a loss never gets here.
+                _closeScreenAt = -1f;
                 _nextRetry = Time.unscaledTime + RetryAfter;
+            }
+
+            // Loading that began inside a game is the way out of it, where the connection is meant to end. In the menu that is
+            // over, and an accepted invite can go straight on to the next game from there.
+            if (_leaving)
+            {
+                if (SceneManager.GetActiveScene().name != "Menu")
+                    return;
+                _leaving = false;
             }
 
             _everServer |= InstanceFinder.IsServer;
@@ -195,7 +225,8 @@ namespace S1CoopTalk
                 load.StopAllCoroutines();
                 load.IsGameLoaded = true;
                 load.IsLoading = false;
-                load.ExitToMenu(null, new MainMenuPopup.Data(Text.Ui("load_lost_title"), Text.Ui("load_lost_body"), true), false);
+                load.ExitToMenu(null, false);
+                _explainLoss = true;
                 _closeScreenAt = Time.unscaledTime + ScreenCloseDelay;
                 return;
             }
@@ -212,25 +243,59 @@ namespace S1CoopTalk
             }
         }
 
-        // The guest's sleep ends on one state update from the host, with no timeout, so losing it means a black screen.
+        // ---- The end of the night ----
+
+        // A guest's night ends on one state update from the host, and the game waits for it forever. The update can get
+        // lost, but the host may also just be reading the morning screens, so it says every few seconds that it still is.
         private static void WatchSleep()
         {
-            if (!NetworkSingleton<SleepController>.InstanceExists || InstanceFinder.IsServer)
+            if (Time.unscaledTime < _nextNightCheck || !NetworkSingleton<SleepController>.InstanceExists)
                 return;
+            _nextNightCheck = Time.unscaledTime + NightCheckSeconds;
             SleepController sleep = NetworkSingleton<SleepController>.Instance;
-            if ((int)sleep.CurrentPhase != WaitingForHostPhase)
+            if (InstanceFinder.IsServer)
+                TellGuests(sleep);
+            else
+                WaitForHost(sleep);
+        }
+
+        private static void TellGuests(SleepController sleep)
+        {
+            bool reading = (int)sleep.CurrentPhase != 0 && !sleep.IsHostReadyToProceed;
+            if (reading ? Time.unscaledTime < _nextHostWord : !_hostReading)
+                return;
+            _hostReading = reading;
+            _nextHostWord = reading ? Time.unscaledTime + HostWordSeconds : 0f;
+            if (Peers.Others().Count > 0)
+                Net.Send(HostNight, Net.LocalName, "", "", reading ? StillReading : AllRead);
+        }
+
+        private static void WaitForHost(SleepController sleep)
+        {
+            float now = Time.unscaledTime;
+            int phase = (int)sleep.CurrentPhase;
+            if (phase == 0)
+                _nightSince = -1f;
+            else if (_nightSince < 0f)
+                _nightSince = now;
+            if (phase != WaitingForHostPhase)
             {
-                _sleepWaitSince = -1f;
+                _waitSince = -1f;
                 return;
             }
-            if (_sleepWaitSince < 0f)
-                _sleepWaitSince = Time.unscaledTime;
-            if (Time.unscaledTime - _sleepWaitSince > SleepWaitLimit)
-            {
-                _sleepWaitSince = -1f;
-                sleep.sync___set_value__IsHostReadyToProceed_k__BackingField(true, false);
-                Sync.Note("Sleep: stopped waiting for the host");
-            }
+            if (_waitSince < 0f)
+                _waitSince = now;
+
+            float waited = now - _waitSince;
+            bool lost = _hostDoneAt >= _nightSince - HostWordSeconds && now - _hostDoneAt > StateDelay;
+            bool silent = waited > SilentLimit && now - _hostWordAt > SilentLimit;
+            if (!lost && !silent && waited < WaitLimit)
+                return;
+            _waitSince = -1f;
+            sleep.sync___set_value__IsHostReadyToProceed_k__BackingField(true, false);
+            Sync.Note($"Sleep: stopped waiting for the host after {waited:F0} s ({(lost ? "it is done" : silent ? "no word" : "still reading")})");
+            if (!lost && !silent)
+                Feed.System(Text.Pick("The host is still on the morning screens. You can already walk around", "O host ainda tá nas telas da manhã. Você já pode andar"));
         }
     }
 }

@@ -25,6 +25,7 @@ namespace S1PortuguesBR
         private static readonly Regex HolePattern = new Regex(@"\{\d+\}|<[A-Z][A-Z0-9_]*>", RegexOptions.Compiled);
         private static readonly Regex SegmentSplit = new Regex(@"(<[^>]+>|\r?\n)", RegexOptions.Compiled);
         private static readonly Regex Money = new Regex(@"(?<![\w$R])(-?)\$\s?(\d[\d,]*)(\.\d+)?", RegexOptions.Compiled);
+        private static readonly Regex Reais = new Regex(@"R\$ ?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2})(?!\d))?", RegexOptions.Compiled);
         private static readonly Regex Clock = new Regex(@"\b(\d{1,2}):(\d{2})\s?([AaPp])\.?[Mm]\.?\b", RegexOptions.Compiled);
         private static readonly Regex BareHour = new Regex(@"\b(\d{1,2})\s?([AaPp])[Mm]\b", RegexOptions.Compiled);
         private static readonly Regex Weekday = new Regex(@"^(.+) (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$", RegexOptions.Singleline | RegexOptions.Compiled);
@@ -156,7 +157,41 @@ namespace S1PortuguesBR
         {
             if (string.IsNullOrEmpty(s))
                 return s;
-            return Reverse.TryGetValue(s, out string en) ? en : s;
+            if (Reverse.TryGetValue(s, out string en))
+                return en;
+            return s.Contains("R$") ? Reais.Replace(s, m => "$" + m.Groups[1].Value.Replace('.', ',') + (m.Groups[2].Success ? "." + m.Groups[2].Value : "")) : s;
+        }
+
+        /// <summary>This mod's line for a whole source line. Capitals may differ, and then the result follows the source.</summary>
+        public static bool TryLine(string en, out string pt)
+        {
+            string trimmed = en.Trim();
+            if (Exact.TryGetValue(en, out pt) || Exact.TryGetValue(trimmed, out pt))
+                return true;
+            if (!Folded.TryGetValue(trimmed, out pt))
+                return false;
+            pt = pt.Trim();
+            string same = MatchCase(trimmed, pt);
+            if (same != pt)
+                pt = same;
+            else if (pt.Length > 1 && pt == Upper(pt))
+                pt = pt[0] + Lower(pt.Substring(1));
+            if (char.IsLetter(trimmed[0]))
+                pt = (char.IsUpper(trimmed[0]) ? Upper(pt.Substring(0, 1)) : Lower(pt.Substring(0, 1))) + pt.Substring(1);
+            return true;
+        }
+
+        public static IEnumerable<(string en, string pt)> Entries => Exact.Select(e => (e.Key, e.Value));
+
+        /// <summary>Remembers a line as the game now shows it, so it is left alone on screen and can be sent in English.</summary>
+        public static void Learn(string en, string pt, bool single)
+        {
+            if (en == pt)
+                return;
+            Translated.Add(pt);
+            Reverse[pt] = en;
+            if (single && !Exact.ContainsKey(en))
+                Exact[en] = pt;
         }
 
         public static void ClearMemo() => Memo.Clear();
@@ -222,6 +257,17 @@ namespace S1PortuguesBR
                 if (inTag) { sb.Append(c); continue; }
                 int i = "áàâãéêíóôõúüç".IndexOf(c);
                 sb.Append(i >= 0 ? "ÁÀÂÃÉÊÍÓÔÕÚÜÇ"[i] : char.ToUpperInvariant(c));
+            }
+            return sb.ToString();
+        }
+
+        private static string Lower(string s)
+        {
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                int i = "ÁÀÂÃÉÊÍÓÔÕÚÜÇ".IndexOf(c);
+                sb.Append(i >= 0 ? "áàâãéêíóôõúüç"[i] : char.ToLowerInvariant(c));
             }
             return sb.ToString();
         }
@@ -350,7 +396,7 @@ namespace S1PortuguesBR
 
         // ---- Brazilian formats: R$ 1.234,56 and 24-hour time ----
 
-        private static string Localize(string s)
+        public static string Localize(string s)
         {
             if (s.IndexOf('$') >= 0)
                 s = Money.Replace(s, m =>

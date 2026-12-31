@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.Text;
+using Il2CppScheduleOne.DevUtilities;
+using Il2CppScheduleOne.PlayerScripts;
+using PauseMenu = Il2CppScheduleOne.UI.PauseMenu;
 using Il2CppTMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +15,7 @@ namespace S1CoopTalk
         public const string NpcColor = "#8FD9FF", PlayerColor = "#B8F28C", PhoneColor = "#FFC36B";
         private const string SystemColor = "#C8C8C8", AlertColor = "#FF7A6B";
         private const int MaxVisible = 4, MaxHistory = 60;
-        private const float Width = 470f;
+        private const float Width = 470f, Low = 170f, AboveKeys = 225f;
         private const float MinSeconds = 7f, MaxSeconds = 16f, SecondsPerChar = 0.065f, FadeSeconds = 0.8f;
 
         private sealed class Entry
@@ -125,6 +128,25 @@ namespace S1CoopTalk
 
         public static void Tick()
         {
+            if (_list != null)
+            {
+                // The phone, stations and the spray can write their keys down here.
+                PlayerCamera cam = Visible.Count > 0 ? PlayerSingleton<PlayerCamera>.Instance : null;
+                float y = cam != null && cam.ActiveUIElementCount > 0 ? AboveKeys : Low;
+                if (_list.anchoredPosition.y != y)
+                    _list.anchoredPosition = new Vector2(24f, y);
+
+                // The pause menu writes in the same corner. What is on the list waits until it is closed.
+                bool paused = Visible.Count > 0 && Singleton<PauseMenu>.Instance != null && Singleton<PauseMenu>.Instance.IsPaused;
+                if (_list.gameObject.activeSelf == paused)
+                    _list.gameObject.SetActive(!paused);
+                if (paused)
+                {
+                    foreach (Entry e in Visible)
+                        e.Expires += Time.unscaledDeltaTime;
+                    return;
+                }
+            }
             for (int i = Visible.Count - 1; i >= 0; i--)
             {
                 Entry e = Visible[i];
@@ -161,7 +183,7 @@ namespace S1CoopTalk
             _list = list.AddComponent<RectTransform>();
             _list.anchorMin = _list.anchorMax = Vector2.zero;
             _list.pivot = Vector2.zero;
-            _list.anchoredPosition = new Vector2(24f, 170f);
+            _list.anchoredPosition = new Vector2(24f, Low);
             _list.sizeDelta = new Vector2(Width, 0f);
             VerticalLayoutGroup v = list.AddComponent<VerticalLayoutGroup>();
             v.spacing = 6f;
@@ -192,6 +214,14 @@ namespace S1CoopTalk
             _historyText.overflowMode = TextOverflowModes.Masking;
             _historyPanel.SetActive(false);
             return true;
+        }
+
+        /// <summary>The panel outlives the scene, and what was said belongs to the world that was left.</summary>
+        public static void Reset()
+        {
+            History.Clear();
+            if (_historyPanel != null)
+                _historyPanel.SetActive(false);
         }
 
         public static void ToggleHistory()

@@ -5,6 +5,7 @@ using HarmonyLib;
 using Il2CppFishNet;
 using Il2CppFishNet.Connection;
 using Il2CppFishNet.Object;
+using Il2CppInterop.Common.Attributes;
 using Il2CppInterop.Runtime;
 using Il2CppScheduleOne;
 using Il2CppScheduleOne.Clothing;
@@ -12,6 +13,7 @@ using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Economy;
 using Il2CppScheduleOne.ItemFramework;
 using Il2CppScheduleOne.Management;
+using Il2CppScheduleOne.Money;
 using Il2CppScheduleOne.NPCs;
 using Il2CppScheduleOne.NPCs.Behaviour;
 using Il2CppScheduleOne.ObjectScripts;
@@ -36,6 +38,15 @@ namespace S1CoopTalk
         private const int DeltaMask = 0xFFFF;
 
         private static NetworkConnection _placingSender;
+        private static bool _installed;
+
+        /// <summary>
+        /// Whose change the host is carrying out at this very moment: a guest's or an employee's. Both empty means the
+        /// host's own player or the game itself.
+        /// </summary>
+        public static NetworkConnection Sender { get; private set; }
+        public static NPC Worker { get; private set; }
+
         private static int _decoded;
         private static readonly List<(DryingRack rack, MethodInfo receive, NetworkConnection conn, DryingOperation op)> HeldOps =
             new List<(DryingRack, MethodInfo, NetworkConnection, DryingOperation)>();
@@ -57,21 +68,56 @@ namespace S1CoopTalk
             Repairs.Patch(typeof(ItemSlot), nameof(ItemSlot.SetStoredItem), self, prefix: nameof(ClearBeforeSwap));
             foreach (Type owner in SlotOwners)
             {
-                Repairs.Patch(owner, "SetItemSlotQuantity_Internal", self, prefix: nameof(DecodeChange));
+                // The steps between these are compiled into their callers since 0.4.9, so a hook there never runs.
+                Repairs.Patch(owner, "RpcWriter___Observers_SetItemSlotQuantity_Internal", self, prefix: nameof(DecodeChange));
+                Repairs.Patch(owner, "RpcLogic___SetItemSlotQuantity_Internal", self, prefix: nameof(DecodeChange));
                 Repairs.Patch(owner, "RpcReader___Server_SetStoredInstance", self, prefix: nameof(NoteSender), finalizer: nameof(ClearSender));
-                Repairs.Patch(owner, "SetStoredInstance_Internal", self, prefix: nameof(ProtectOccupiedSlot));
+                foreach (MethodInfo m in Repairs.Find(owner, "RpcLogic___SetStoredInstance"))
+                    if (!m.Name.Contains("Internal"))
+                        Repairs.PatchMethod(m, self, prefix: nameof(ProtectOccupiedSlot));
             }
             Repairs.Patch(typeof(MixingStation), "RpcLogic___TryCreateOutputItems", self, prefix: nameof(OnlyFinishedMixWithRoom));
             Repairs.Patch(typeof(MixingStation), "RpcLogic___SendMixingOperation", self, prefix: nameof(RefuseSecondMix));
+            // Before the game's own handler: an open mixer screen looks at the time while that runs.
+            Repairs.Patch(typeof(MixingStation), "RpcReader___Observers_MixingDone_Networked", self, prefix: nameof(FinishMixHereToo));
+            Repairs.Patch(typeof(Il2CppScheduleOne.EntityFramework.BuildableItem), "SetCulled", self, prefix: nameof(KeepMixerCounting));
             Repairs.Patch(typeof(DryingRack), "RpcLogic___PleaseReceiveOp", self, prefix: nameof(HoldUnknownDryingOp));
-            Repairs.Patch(typeof(MoveItemBehaviour), "TakeItem", self, prefix: nameof(LimitToEmployeeRoom));
-            GuardPlacement();
+            Repairs.Patch(typeof(MoveItemBehaviour), "TakeItem", self, prefix: nameof(LimitToEmployeeRoom), finalizer: nameof(ClearWorker));
+            PatchStep(typeof(MoveItemBehaviour), "PlaceItem", nameof(ReturnStackInsteadOfLosing));
+            _installed = true;
+        }
+
+        /// <summary>Fills Sender and Worker for changes on shelves, also when the repairs are switched off.</summary>
+        public static void NoteActors()
+        {
+            Type self = typeof(Items);
+            Repairs.Patch(typeof(StorageEntity), "RpcReader___Server_SetItemSlotQuantity", self, prefix: nameof(NoteQuantitySender), finalizer: nameof(ClearSender));
+            PatchStep(typeof(GrowContainerBehaviour), "GrabRequiredItemFromSupplies", nameof(NoteBotanist));
+            if (_installed)
+                return;
+            Repairs.Patch(typeof(StorageEntity), "RpcReader___Server_SetStoredInstance", self, prefix: nameof(NoteSender), finalizer: nameof(ClearSender));
+            Repairs.Patch(typeof(MoveItemBehaviour), "TakeItem", self, prefix: nameof(NoteMover), finalizer: nameof(ClearWorker));
+            PatchStep(typeof(MoveItemBehaviour), "PlaceItem", nameof(NotePlacer));
+        }
+
+        // What an employee does over several frames is a type of its own. Its real name cannot be written in C#, so the
+        // interop assembly gives it a made-up one and keeps the real one in an attribute.
+        private static void PatchStep(Type owner, string method, string prefix)
+        {
+            foreach (Type nested in owner.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                string name = nested.GetCustomAttribute<ObfuscatedNameAttribute>()?.ObfuscatedName ?? nested.Name;
+                MethodInfo next = name.Contains(method) ? AccessTools.Method(nested, "MoveNext") : null;
+                if (next != null)
+                    Repairs.PatchMethod(next, typeof(Items), prefix: prefix, finalizer: nameof(ClearWorker));
+            }
         }
 
         public static void Reset()
         {
             HeldOps.Clear();
-            _placingSender = null;
+            _placingSender = Sender = null;
+            Worker = null;
         }
 
         public static void Tick()
@@ -160,39 +206,44 @@ namespace S1CoopTalk
                 __instance.ClearStoredInstance(false);
         }
 
-        private static void NoteSender(NetworkConnection __2) => _placingSender = __2;
+        private static void NoteSender(NetworkConnection __2) => _placingSender = Sender = __2;
+
+        // Amounts have their own protection. Only a whole item placed into a slot goes through the check below.
+        private static void NoteQuantitySender(NetworkConnection __2) => Sender = __2;
 
         private static Exception ClearSender(Exception __exception)
         {
-            _placingSender = null;
+            _placingSender = Sender = null;
             return __exception;
         }
 
         private static bool ProtectOccupiedSlot(NetworkBehaviour __instance, NetworkConnection __0, int __1, ItemInstance __2)
         {
             // Only a player's own placement counts; a reply addressed to one player is the host correcting its view.
-            if (_placingSender == null || __0 != null || __2 == null || _placingSender.IsLocalClient || !InstanceFinder.IsServer)
+            // "Everyone" arrives as an empty connection, not as null.
+            bool addressed = __0 != null && __0.ClientId >= 0;
+            if (_placingSender == null || addressed || __2 == null || _placingSender.IsLocalClient || !InstanceFinder.IsServer)
                 return true;
             IItemSlotOwner owner = __instance.TryCast<IItemSlotOwner>();
             if (owner == null || __1 < 0 || __1 >= owner.ItemSlots.Count)
                 return true;
             ItemSlot slot = owner.ItemSlots[__1];
-            if (slot.ItemInstance == null)
+            // Adding to cash in a slot or taking some of it sends all of it again with the new sum, which is no race.
+            if (slot.ItemInstance == null || (slot.ItemInstance.ID == "cash" && __2.ID == "cash"))
                 return true;
 
             // Everything below sends slot updates of its own, which come back through this method.
             NetworkConnection sender = _placingSender;
             _placingSender = null;
             int amount = __2.Quantity;
-            if (slot.ItemInstance.CanStackWith(__2, false) && slot.ItemInstance.Quantity + amount <= slot.ItemInstance.StackLimit)
+            if (!slot.IsLocked && slot.ItemInstance.CanStackWith(__2, false) && slot.ItemInstance.Quantity + amount <= slot.ItemInstance.StackLimit)
             {
                 slot.ChangeQuantity(amount);
                 Sync.Note("Two players placed into one slot: merged");
             }
             else if (!TryPlaceElsewhere(owner, __2))
             {
-                Player from = PlayerByConnection(sender);
-                Net.Send(Net.ItemBack, from != null ? from.PlayerName : "", "", "", __2.GetItemData().GetJson(false));
+                HandBack(PlayerByConnection(sender), __2, amount);
                 Sync.Note("Two players placed into one slot: returned the item");
             }
             else
@@ -216,7 +267,24 @@ namespace S1CoopTalk
             return false;
         }
 
-        private static Player PlayerByConnection(NetworkConnection conn)
+        // It has already left their pockets, so for the ledger it is on its way back from them to them.
+        private static void HandBack(Player to, ItemInstance item, int amount)
+        {
+            if (to == null || !Wire.Ready(to.PlayerName))
+            {
+                Net.Send(Net.ItemBack, to != null ? to.PlayerName : "", "", "", item.GetItemData().GetJson(false));
+                return;
+            }
+            CashInstance cash = item.TryCast<CashInstance>();
+            Ledger.Send(new Ledger.Parcel
+            {
+                Id = Ledger.NewId(), From = to.PlayerName, Source = to.PlayerCode, Target = to.PlayerCode, Told = true,
+                Item = cash != null ? "" : Bag.ToText(item, amount),
+                Amount = cash != null ? Math.Max(1, Mathf.RoundToInt(cash.Balance)) : amount,
+            });
+        }
+
+        public static Player PlayerByConnection(NetworkConnection conn)
         {
             foreach (Player p in Player.PlayerList)
                 if (p != null && p.Connection != null && p.Connection.ClientId == conn.ClientId)
@@ -228,12 +296,15 @@ namespace S1CoopTalk
         {
             if (target != Net.LocalName || string.IsNullOrEmpty(json))
                 return;
-            ItemInstance item = ItemDeserializer.LoadItem(json);
-            if (item != null)
-            {
-                PlayerSingleton<PlayerInventory>.Instance.AddItemToInventory(item);
-                Feed.System(Text.Ui("item_back"));
-            }
+            ItemInstance item = Bag.FromText(json);
+            if (item == null)
+                return;
+            CashInstance cash = item.TryCast<CashInstance>();
+            if (cash != null)
+                NetworkSingleton<MoneyManager>.Instance.ChangeCashBalance(cash.Balance, true, true);
+            else
+                Bag.Put(item, item.Quantity);
+            Feed.System(Text.Ui("item_back"));
         }
 
         // ---- Mixing ----
@@ -269,6 +340,32 @@ namespace S1CoopTalk
             return false;
         }
 
+        // The first mixer lists its own root among the things to switch off when the player is far away. Built out of
+        // sight it is switched off before Start, where it signs up for the minutes, and then never counts. The game
+        // skips empty entries, so its table and sound still go.
+        private static void KeepMixerCounting(Il2CppScheduleOne.EntityFramework.BuildableItem __instance, bool __0)
+        {
+            if (!__0 || __instance.TryCast<MixingStation>() == null)
+                return;
+            var hidden = __instance.GameObjectsToCull;
+            if (hidden == null)
+                return;
+            GameObject root = __instance.gameObject;
+            for (int i = 0; i < hidden.Length; i++)
+                if (hidden[i] == root)
+                    hidden[i] = null;
+        }
+
+        // Each PC counts the minutes of a mix by itself. When the host says it is done, it is done here as well.
+        private static void FinishMixHereToo(MixingStation __instance)
+        {
+            if (InstanceFinder.IsServer || __instance.CurrentMixOperation == null)
+                return;
+            int full = __instance.GetMixTimeForCurrentOperation();
+            if (__instance.CurrentMixTime < full)
+                __instance.CurrentMixTime = full;
+        }
+
         private static void GiveBack(ItemSlot slot, string id, int quantity, EQuality? quality)
         {
             ItemDefinition definition = Registry.GetItem(id);
@@ -300,6 +397,7 @@ namespace S1CoopTalk
         {
             try
             {
+                Worker = __instance.Npc;
                 ItemInstance template = __instance.itemToRetrieveTemplate;
                 NPCInventory inventory = __instance.Npc != null ? __instance.Npc.Inventory : null;
                 if (template == null || inventory == null)
@@ -320,20 +418,22 @@ namespace S1CoopTalk
             return true;
         }
 
-        // Arriving at a destination short of room deleted the whole carried stack whenever the source could not take it
-        // back, and a drying rack's output slot never can. Put it back in the source's output slot instead.
-        private static void GuardPlacement()
+        private static void NoteMover(MoveItemBehaviour __instance) => Worker = __instance.Npc;
+
+        private static void NotePlacer(object __instance) => Worker = OwnerOf<MoveItemBehaviour>(__instance)?.Npc;
+
+        private static void NoteBotanist(object __instance) => Worker = OwnerOf<GrowContainerBehaviour>(__instance)?._botanist;
+
+        private static T OwnerOf<T>(object step) where T : class => AccessTools.Property(step.GetType(), "__4__this")?.GetValue(step) as T;
+
+        private static Exception ClearWorker(Exception __exception)
         {
-            foreach (Type nested in typeof(MoveItemBehaviour).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
-            {
-                if (!nested.Name.Contains("PlaceItem"))
-                    continue;
-                MethodInfo next = AccessTools.Method(nested, "MoveNext");
-                if (next != null)
-                    Repairs.PatchMethod(next, typeof(Items), prefix: nameof(ReturnStackInsteadOfLosing));
-            }
+            Worker = null;
+            return __exception;
         }
 
+        // Arriving at a destination short of room deleted the whole carried stack whenever the source could not take it
+        // back, and a drying rack's output slot never can. Put it back in the source's output slot instead.
         private static void ReturnStackInsteadOfLosing(object __instance)
         {
             try
@@ -342,7 +442,8 @@ namespace S1CoopTalk
                 int state = (int)AccessTools.Property(type, "__1__state").GetValue(__instance);
                 if (state != 1)
                     return;
-                var behaviour = AccessTools.Property(type, "__4__this").GetValue(__instance) as MoveItemBehaviour;
+                MoveItemBehaviour behaviour = OwnerOf<MoveItemBehaviour>(__instance);
+                Worker = behaviour?.Npc;
                 if (behaviour == null || behaviour.grabbedAmount <= 0 || behaviour.assignedRoute == null)
                     return;
                 ItemInstance template = behaviour.itemToRetrieveTemplate;

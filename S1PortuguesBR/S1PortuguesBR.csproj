@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="data\pt-BR.json" LogicalName="pt-BR.json" />
+    <EmbeddedResource Include="data\tables.txt" LogicalName="tables.txt" />
     <EmbeddedResource Include="textures\*" LogicalName="textures.%(Filename)%(Extension)" />
     <EmbeddedResource Include="signs\*" LogicalName="signs.%(Filename)%(Extension)" />
   </ItemGroup>

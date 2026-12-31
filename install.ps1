@@ -28,7 +28,7 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
     $repo = 'CoolFreeze23/schedule1-ptbr-coop'
     $kitName = 'Schedule1-PTBR-CoopTalk-Kit.zip'
     $releaseUrl = "https://github.com/$repo/releases/latest/download"
-    $testedBuild = '25796331'
+    $testedBuild = '27661134'
     $dotnetUrl = 'https://aka.ms/dotnet/6.0/dotnet-runtime-win-x64.exe'
 
     function Say([string]$pt, [string]$en) {
@@ -53,7 +53,7 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
 
     function Find-Game {
         if ($GamePath) {
-            if (Test-Path -LiteralPath (Join-Path $GamePath 'Schedule I.exe')) { return $GamePath }
+            if (Test-Path -LiteralPath ([IO.Path]::Combine($GamePath, 'Schedule I.exe'))) { return $GamePath }
             Stop-WithHelp "Nao achei Schedule I.exe em: $GamePath" "Schedule I.exe not found in: $GamePath"
         }
         $steam = $null
@@ -68,14 +68,15 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
         $libraries = @($steam)
         $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
         if (Test-Path -LiteralPath $vdf) {
-            foreach ($m in [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"')) {
+            foreach ($m in [regex]::Matches((Get-Content -LiteralPath $vdf -Raw -Encoding UTF8), '"path"\s+"([^"]+)"')) {
                 $libraries += $m.Groups[1].Value.Replace('\\', '\')
             }
         }
         foreach ($library in ($libraries | Select-Object -Unique)) {
-            $manifest = Join-Path $library "steamapps\appmanifest_$appId.acf"
+            # Not Join-Path: it fails for a library on a drive that is not connected.
+            $manifest = [IO.Path]::Combine($library, "steamapps\appmanifest_$appId.acf")
             if (-not (Test-Path -LiteralPath $manifest)) { continue }
-            $text = Get-Content -LiteralPath $manifest -Raw
+            $text = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8
             $dir = [regex]::Match($text, '"installdir"\s+"([^"]+)"').Groups[1].Value
             $path = Join-Path $library "steamapps\common\$dir"
             if (Test-Path -LiteralPath (Join-Path $path 'Schedule I.exe')) {
@@ -88,7 +89,7 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
                 return $path
             }
         }
-        Stop-WithHelp 'Nao achei o Schedule I na Steam. Instale o jogo e rode este comando de novo.' 'Schedule I is not installed in Steam. Install it and run this again.'
+        Stop-WithHelp 'Nao achei o Schedule I na Steam. Instale o jogo e rode este comando de novo. Se ele ja esta instalado, rode antes: $env:S1_GAME_PATH = "pasta do jogo"' 'Schedule I was not found in Steam. Install it and run this again. If it is installed, first run: $env:S1_GAME_PATH = "game folder"'
     }
 
     function Wait-GameClosed {
@@ -143,7 +144,13 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
                 $destination = [IO.Path]::GetFullPath((Join-Path $target $entry.FullName))
                 if (-not $destination.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw "Unsafe path in kit: $($entry.FullName)" }
                 [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
-                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destination, $true)
+                # MelonLoader's own settings stay the way the player has them.
+                if ($entry.FullName -eq 'UserData/Loader.cfg' -and (Test-Path -LiteralPath $destination)) { continue }
+                try {
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destination, $true)
+                } catch {
+                    Stop-WithHelp "Nao consegui gravar $($entry.FullName). Feche o jogo e rode o comando de novo." "Could not write $($entry.FullName). Close the game and run the command again. $($_.Exception.Message)"
+                }
             }
         } finally {
             $zip.Dispose()
@@ -158,15 +165,29 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
             $path = Join-Path $target $file
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
         }
-        $mods = Join-Path $target 'Mods'
-        $others = Get-ChildItem -LiteralPath $mods -Filter '*.dll' -ErrorAction SilentlyContinue
+        $userData = Join-Path $target 'UserData'
+        $album = Join-Path $userData 'S1CoopTalk'
+        $hasAlbum = (Test-Path -LiteralPath $album) -and (Get-ChildItem -LiteralPath $album -Recurse -File -ErrorAction SilentlyContinue)
+        $others = foreach ($folder in 'Mods', 'Plugins', 'UserLibs') {
+            Get-ChildItem -LiteralPath (Join-Path $target $folder) -Filter '*.dll' -Recurse -ErrorAction SilentlyContinue
+        }
+        if ($hasAlbum) {
+            Say "Suas fotos e anotacoes do co-op ficaram em: $album" 'Your co-op photos and notes were kept there. Delete that folder if you do not want them.'
+        }
         if ($others) {
-            Good 'Mods removidos. Mantive o MelonLoader porque ha outros mods na pasta Mods.' 'Mods removed. MelonLoader stays because other mods are installed.'
+            Good 'Mods removidos. Mantive o MelonLoader porque ha outros mods instalados.' 'Mods removed. MelonLoader stays because other mods are installed.'
             return
         }
-        foreach ($file in 'version.dll', 'dobby.dll', 'MelonLoader', 'Mods', 'Plugins', 'UserData', 'UserLibs') {
+        foreach ($file in 'version.dll', 'dobby.dll', 'MelonLoader', 'Mods', 'Plugins', 'UserLibs') {
             $path = Join-Path $target $file
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+        }
+        if (Test-Path -LiteralPath $userData) {
+            if ($hasAlbum) {
+                Get-ChildItem -LiteralPath $userData -Force | Where-Object { $_.Name -ne 'S1CoopTalk' } | Remove-Item -Recurse -Force
+            } else {
+                Remove-Item -LiteralPath $userData -Recurse -Force
+            }
         }
         Good 'Tudo removido. Seus saves continuam intactos.' 'Everything removed. Your saves are untouched.'
     }
@@ -223,7 +244,7 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
         if ($KitZip) {
             $zipPath = $KitZip
         } else {
-            Say 'Baixando o pacote (uns 60 MB)...' 'Downloading the package (about 60 MB)...'
+            Say 'Baixando o pacote (uns 112 MB)...' 'Downloading the package (about 112 MB)...'
             $zipPath = Join-Path $work $kitName
             Download "$releaseUrl/$kitName" $zipPath
             Download "$releaseUrl/$kitName.sha256" "$zipPath.sha256"
@@ -233,6 +254,7 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
                 Stop-WithHelp 'O download veio corrompido. Rode o comando de novo.' 'The download is corrupted. Run the command again.'
             }
         }
+        Wait-GameClosed
         Say 'Instalando...' 'Installing...'
         Install-Kit $zipPath $game
     } finally {
@@ -241,7 +263,7 @@ if ($env:S1_NO_LAUNCH) { $NoLaunch = $true }
 
     Good 'Instalado. Seus saves nao foram alterados.' 'Installed. Your saves were not changed.'
     Write-Host ''
-    Write-Host '  Y chat | F7 marcar | Shift+F7 pedir ajuda | F8 historico | /grana 500 dar dinheiro' -ForegroundColor Gray
+    Write-Host '  Segure G: menu rapido | Y chat | F7 marcar | Shift+F7 pedir ajuda | F8 historico | /grana 500 dar dinheiro' -ForegroundColor Gray
 
     if (-not $NoLaunch) { Start-AndWatch $game }
 }

@@ -19,21 +19,32 @@ O jogo ja abre em portugues (textos, placas, rotulos e vozes dos NPCs).
 Para trocar: Ajustes > Tela > Idioma.
 
 JOGANDO JUNTO (todos os jogadores precisam instalar este pacote, na mesma versao do jogo)
+Segure G (no controle: o botao View/Select) e aponte para abrir o menu rapido.
+Quase tudo fica ali e funciona no controle (so o chat e o historico pedem teclado).
+
+- Tarefas: quem aceita a entrega fica com ela (tem uma bolinha com a cor da pessoa).
+  Da para passar ou pegar com um botao no diario.
+- Dar item: olhe para a pessoa e segure o botao de interagir, ou use o menu rapido.
+  Com uma mistura na mao, ali tambem aparece a Mistura surpresa.
+  /grana 500 no chat continua funcionando.
+- Caderno: servicos prontos na base, lista de compras dos dois, registro das prateleiras,
+  album de fotos e copia do save (para os dois poderem hospedar). Quem hospeda manda a
+  copia, com so voces dois no jogo. Ela vai para um espaco vazio e nao substitui nada.
+- Bora dormir?: mostra o que a noite vai custar e chama a outra pessoa.
+  Volto ja: deixa a outra pessoa dormir enquanto voce sai um pouco.
+- Juntos: dancar, tirar foto, desenho e palpite, Pong, desafio, radio do carro
+  e presente escondido.
+
+Tambem:
 - Quando alguem conversa com um NPC ou atende o telefone, o texto aparece no
   canto inferior esquerdo da tela dos outros.
 - Cada jogador tem um icone colorido: no painel da direita e na bussola la em cima.
-- O painel mostra a distancia, o bairro e o que a pessoa esta fazendo.
-- Y: abre o chat. Enter envia, Esc cancela.
-- /grana 500 no chat da dinheiro para o jogador mais perto (/grana Nome 500 escolhe quem).
-- F7: marca na tela de todos o ponto para onde voce esta olhando.
-- Shift + F7: pede ajuda (marca em vermelho e avisa todo mundo).
-- F8: abre o historico das conversas.
-- Avisos automaticos: alguem na cama esperando, policia atras de alguem, preso,
-  apagado, entrou ou saiu do jogo, host salvou. No fim do dia aparece o placar de vendas.
+- Y: abre o chat. F7: marca um ponto. Shift + F7: pede ajuda. F8: historico das conversas.
 - /sync no chat pede para o host reenviar o que estiver fora de sincronia.
   Isso tambem acontece sozinho quando o mod detecta o problema.
 
-Para mudar as teclas: UserData\MelonPreferences.cfg (depois de abrir o jogo uma vez).
+Para mudar as teclas ou desligar alguma coisa: UserData\MelonPreferences.cfg
+(depois de abrir o jogo uma vez).
 
 SE ALGO DER ERRADO EM MULTIPLAYER
 Mande o arquivo UserData\S1CoopTalk_sync.log: ele registra o que foi detectado e corrigido.
@@ -48,6 +59,7 @@ Easiest: open PowerShell and run
   irm https://github.com/CoolFreeze23/schedule1-ptbr-coop/releases/latest/download/install.ps1 | iex
 Or extract everything into the game folder (Steam: Manage > Browse local files) and start
 the game from Steam. The first launch takes a few minutes. Every player needs this kit.
+Hold G (controller: View/Select) for the quick menu with most of what the co-op mod can do.
 Y chat, F7 ping, Shift+F7 SOS, F8 history, /cash 500 gives money, /sync re-syncs.
 To remove: delete version.dll from the game folder. Saves are not modified.
 

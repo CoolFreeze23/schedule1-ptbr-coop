@@ -21,7 +21,15 @@ namespace S1PortuguesBR
         private static readonly Dictionary<string, List<Entry>> ByName = new Dictionary<string, List<Entry>>();
         private static readonly HashSet<int> Done = new HashSet<int>();
         private static readonly Dictionary<int, Texture2D> Swapped = new Dictionary<int, Texture2D>();
-        private static string OriginalsDir => Path.Combine(Mod.DataDir, "originals");
+        private static string OriginalsRoot => Path.Combine(Mod.DataDir, "originals");
+        private static string OriginalsDir => Path.Combine(OriginalsRoot, Application.version);
+
+        // The game streams the detail levels of some textures from disk and writes them over anything put
+        // in their place. Those stay untouched; the materials are pointed at a Portuguese copy instead.
+        private static readonly Dictionary<string, Texture2D> Copies = new Dictionary<string, Texture2D>();
+        private static readonly Dictionary<int, Texture2D> CopyOf = new Dictionary<int, Texture2D>();
+        private static readonly Dictionary<int, Texture2D> OriginalOf = new Dictionary<int, Texture2D>();
+        private static readonly int[] MainTextures = { Shader.PropertyToID("_BaseMap"), Shader.PropertyToID("_MainTex"), Shader.PropertyToID("Base_Map") };
         private static bool _loaded;
 
         private static void Load()
@@ -43,6 +51,11 @@ namespace S1PortuguesBR
                     File = e.GetProperty("file").GetString(),
                     Avg = avg.ValueKind == JsonValueKind.Array ? avg.EnumerateArray().Select(x => x.GetInt32()).ToArray() : null
                 });
+
+                // Originals kept by earlier versions of the mod belong to an older version of the game.
+                string old = list[list.Count - 1].File == null ? null : Path.Combine(OriginalsRoot, list[list.Count - 1].File);
+                if (old != null && File.Exists(old))
+                    File.Delete(old);
             }
         }
 
@@ -64,6 +77,13 @@ namespace S1PortuguesBR
                 try
                 {
                     Entry entry = Pick(tex, options);
+                    if (entry.File == null)
+                        continue; // Shares its name with a listed texture but has nothing to translate.
+                    if (tex.streamingMipmaps)
+                    {
+                        Copy(tex, entry);
+                        continue;
+                    }
                     KeepOriginal(tex, entry);
                     Replace(tex, entry);
                     Swapped[tex.GetInstanceID()] = tex;
@@ -71,6 +91,49 @@ namespace S1PortuguesBR
                 catch (Exception e)
                 {
                     Mod.Log.Warning($"Texture {tex.name}: {e.Message}");
+                }
+            }
+            PointMaterials(CopyOf);
+        }
+
+        private static void Copy(Texture2D tex, Entry entry)
+        {
+            if (!Copies.TryGetValue(entry.File, out Texture2D copy) || copy == null)
+            {
+                copy = new Texture2D(4, 4, tex.format, true)
+                {
+                    name = tex.name,
+                    wrapModeU = tex.wrapModeU,
+                    wrapModeV = tex.wrapModeV,
+                    filterMode = tex.filterMode,
+                    anisoLevel = tex.anisoLevel,
+                    mipMapBias = tex.mipMapBias,
+                    hideFlags = HideFlags.DontUnloadUnusedAsset
+                };
+                Replace(copy, entry);
+                Copies[entry.File] = copy;
+                Done.Add(copy.GetInstanceID());
+            }
+            tex.hideFlags |= HideFlags.DontUnloadUnusedAsset; // Still needed for switching back.
+            CopyOf[tex.GetInstanceID()] = copy;
+            OriginalOf[copy.GetInstanceID()] = tex;
+        }
+
+        private static void PointMaterials(Dictionary<int, Texture2D> to)
+        {
+            if (to.Count == 0)
+                return;
+            foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
+            {
+                if (m == null)
+                    continue;
+                foreach (int property in MainTextures)
+                {
+                    if (!m.HasTexture(property))
+                        continue;
+                    Texture now = m.GetTexture(property);
+                    if (now != null && to.TryGetValue(now.GetInstanceID(), out Texture2D other) && other != null)
+                        m.SetTexture(property, other);
                 }
             }
         }
@@ -112,6 +175,7 @@ namespace S1PortuguesBR
                 Done.Remove(pair.Key);
             }
             Swapped.Clear();
+            PointMaterials(OriginalOf);
         }
 
         // A few textures share a name; the one meant is told apart by its average color.
@@ -127,18 +191,27 @@ namespace S1PortuguesBR
 
         private static Color32 Average(Texture2D tex)
         {
-            RenderTexture rt = RenderTexture.GetTemporary(1, 1, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            const int size = 64; // A single pixel would only see the center of a texture without mip levels.
+            RenderTexture rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             RenderTexture previous = RenderTexture.active;
             Graphics.Blit(tex, rt);
             RenderTexture.active = rt;
-            var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-            read.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+            var read = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            read.ReadPixels(new Rect(0, 0, size, size), 0, 0);
             read.Apply();
-            Color32 c = read.GetPixel(0, 0);
+            long r = 0, g = 0, b = 0;
+            Il2CppStructArray<Color32> pixels = read.GetPixels32();
+            foreach (Color32 p in pixels)
+            {
+                r += p.r;
+                g += p.g;
+                b += p.b;
+            }
             RenderTexture.active = previous;
             RenderTexture.ReleaseTemporary(rt);
             UnityEngine.Object.Destroy(read);
-            return c;
+            int n = pixels.Length;
+            return new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 255);
         }
 
         private static void Replace(Texture2D tex, Entry entry)

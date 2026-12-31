@@ -7,6 +7,7 @@ using Il2CppScheduleOne.PlayerScripts;
 using Il2CppScheduleOne.UI;
 using Il2CppScheduleOne.UI.Compass;
 using Il2CppScheduleOne.UI.Phone;
+using Il2CppScheduleOne.Vehicles;
 using Il2CppTMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -41,7 +42,7 @@ namespace S1CoopTalk
 
         private sealed class Ping
         {
-            public string Who;
+            public string Who, Label;
             public Vector3 Position;
             public float Expires;
             public Marker Marker;
@@ -91,6 +92,8 @@ namespace S1CoopTalk
                 if (r.Root != null)
                     UnityEngine.Object.Destroy(r.Root);
             Rows.Clear();
+            if (_panel != null)
+                _panel.SetActive(false);
             CompassEntries.Clear(); // The compass belongs to the scene and goes away with it.
         }
 
@@ -134,7 +137,7 @@ namespace S1CoopTalk
             return h & int.MaxValue;
         }
 
-        private static string LetterOf(string name) => string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant();
+        public static string LetterOf(string name) => string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant();
 
         private static List<Player> Others()
         {
@@ -232,27 +235,7 @@ namespace S1CoopTalk
 
         private static void ShowPing(string who, Vector3 where, bool sos, bool announce)
         {
-            Ensure();
-            Pings.RemoveAll(existing =>
-            {
-                if (existing.Who != who)
-                    return false;
-                DestroyPing(existing);
-                return true;
-            });
-
-            Color color = sos ? new Color(1f, 0.25f, 0.2f) : (Color)ColorOf(who);
-            var anchor = new GameObject("S1 Ping Anchor");
-            anchor.transform.position = where;
-            Pings.Add(new Ping
-            {
-                Who = who,
-                Position = where,
-                Expires = Time.unscaledTime + PingSeconds,
-                Marker = NewMarker(color, 26f),
-                Anchor = anchor,
-                Compass = AddToCompass(anchor.transform, color, sos ? "!" : "+")
-            });
+            Mark(who, where, sos ? new Color(1f, 0.25f, 0.2f) : (Color)ColorOf(who), sos ? "!" : "+", who, PingSeconds);
             if (!announce)
                 return;
 
@@ -261,6 +244,46 @@ namespace S1CoopTalk
                 Feed.Alert(text);
             else
                 Feed.System(text);
+        }
+
+        /// <summary>
+        /// Marks a spot on this player's screen and compass until it is taken away or the time is up. A second mark with
+        /// the same key takes the place of the first one.
+        /// </summary>
+        public static void Mark(string key, Vector3 where, Color color, string letter, string label, float seconds = float.PositiveInfinity)
+        {
+            Ensure();
+            Unmark(key);
+            var anchor = new GameObject("S1 Ping Anchor");
+            anchor.transform.position = where;
+            Pings.Add(new Ping
+            {
+                Who = key,
+                Label = label,
+                Position = where,
+                Expires = Time.unscaledTime + seconds,
+                Marker = NewMarker(color, 26f),
+                Anchor = anchor,
+                Compass = AddToCompass(anchor.transform, color, letter)
+            });
+        }
+
+        public static void Unmark(string key) => Pings.RemoveAll(existing =>
+        {
+            if (existing.Who != key)
+                return false;
+            DestroyPing(existing);
+            return true;
+        });
+
+        public static bool IsMarked(string key) => Pings.Exists(p => p.Who == key);
+
+        /// <summary>Where a mark is. A player's own mark has their name as its key.</summary>
+        public static bool SpotOf(string key, out Vector3 where)
+        {
+            Ping ping = Pings.Find(p => p.Who == key);
+            where = ping != null ? ping.Position : Vector3.zero;
+            return ping != null;
         }
 
         private static string Meters(Vector3 where)
@@ -289,7 +312,7 @@ namespace S1CoopTalk
                 string name = p.PlayerName;
                 now.Add(name);
 
-                if (p.IsReadyToSleep && !Player.Local.IsReadyToSleep && WaitingInBed.Add(name))
+                if (p.IsReadyToSleep && !Player.Local.IsReadyToSleep && !Away.IsAway(name) && WaitingInBed.Add(name))
                     Feed.Alert(string.Format(Text.Ui("bed"), name));
                 else if (!p.IsReadyToSleep)
                     WaitingInBed.Remove(name);
@@ -371,7 +394,7 @@ namespace S1CoopTalk
 
         // ---- Icons ----
 
-        private static Sprite Circle()
+        public static Sprite Circle()
         {
             if (_circle != null)
                 return _circle;
@@ -391,7 +414,7 @@ namespace S1CoopTalk
             return _circle;
         }
 
-        private static RectTransform NewIcon(Transform parent, Color color, string letter, float size, out Image image, out TextMeshProUGUI text)
+        public static RectTransform NewIcon(Transform parent, Color color, string letter, float size, out Image image, out TextMeshProUGUI text)
         {
             var go = new GameObject("S1 Player Icon");
             go.transform.SetParent(parent, false);
@@ -479,7 +502,8 @@ namespace S1CoopTalk
                     row.Text.text = text;
             }
 
-            bool visible = shown > 0;
+            Side.Draw(_panel.transform);
+            bool visible = shown > 0 || Side.Any;
             if (_panel.activeSelf != visible)
                 _panel.SetActive(visible);
         }
@@ -493,13 +517,20 @@ namespace S1CoopTalk
             Remote r = Get(name);
             if (r.Wanted)
                 return Hex("#FF9F5A", Text.Ui("st_wanted"));
-            if (p.IsReadyToSleep)
+            if (p.IsReadyToSleep && !Night.Asleep)
                 return Hex("#A9C8FF", Text.Ui("st_bed"));
             if (r.Activity.Length > 0 && Time.unscaledTime - r.ActivityAt < ActivitySeconds)
                 return Hex("#8FD9FF", r.Activity);
             if (p.IsInVehicle)
-                return Hex("#C8C8C8", Text.Ui("st_driving"));
+                return Hex("#C8C8C8", IsDriving(p) ? Text.Ui("st_driving") : Text.Pick("In the car", "No carro"));
             return "";
+        }
+
+        // The game calls everybody in the car "in a vehicle". The driver has the first seat.
+        private static bool IsDriving(Player p)
+        {
+            LandVehicle car = p.CurrentVehicle != null ? p.CurrentVehicle.GetComponent<LandVehicle>() : null;
+            return car != null && car.Seats != null && car.Seats.Length > 0 && car.Seats[0] != null && car.Seats[0].Occupant == p;
         }
 
         private static string Hex(string hex, string s) => $"<color={hex}>{s}</color>";
@@ -519,7 +550,7 @@ namespace S1CoopTalk
                     Pings.RemoveAt(i);
                     continue;
                 }
-                Place(ping.Marker, cam, ping.Position, $"{ping.Who}\n{Meters(ping.Position)}", true);
+                Place(ping.Marker, cam, ping.Position, $"{ping.Label}\n{Meters(ping.Position)}", true);
             }
 
             foreach (Player p in Others())
@@ -530,10 +561,10 @@ namespace S1CoopTalk
 
                 Vector3 at = p.transform.position + Vector3.up * 2.1f;
                 bool far = Vector3.Distance(cam.transform.position, at) >= MarkerMinDistance;
-                if (m.Root.activeSelf != far)
-                    m.Root.SetActive(far);
                 if (far)
                     Place(m, cam, at, $"{name}\n{Meters(at)}", false);
+                else if (m.Root.activeSelf)
+                    m.Root.SetActive(false);
             }
         }
 

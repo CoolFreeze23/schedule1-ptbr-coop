@@ -99,10 +99,12 @@ namespace S1CoopTalk
         // ReceiveRecipeField is the one settings message compiled into its reader, so the guard on its logic never runs.
         private static void GuardRecipeClosure()
         {
+            // The interop assembly makes up names for this helper, so it is found by what it carries.
             foreach (Type nested in typeof(ConfigurationReplicator).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
-                foreach (MethodInfo m in AccessTools.GetDeclaredMethods(nested))
-                    if (m.Name.Contains("ReceiveRecipeField") && m.Name.Contains("Do"))
-                        Repairs.PatchMethod(m, typeof(World), prefix: nameof(GuardRecipeField));
+                if (nested.GetProperty("recipeIndex") != null)
+                    foreach (MethodInfo m in AccessTools.GetDeclaredMethods(nested))
+                        if (m.Name.StartsWith("Method_Internal_Void") && m.GetParameters().Length == 0)
+                            Repairs.PatchMethod(m, typeof(World), prefix: nameof(GuardRecipeField));
         }
 
         private static bool GuardRecipeField(object __instance)
@@ -291,7 +293,8 @@ namespace S1CoopTalk
 
         private static void WatchSocketSends()
         {
-            Type socket = AccessTools.TypeByName("Il2CppFishySteamworks.CommonSocket");
+            // Looking through every type of the game instead takes long and leaves a warning in the log.
+            Type socket = typeof(Player).Assembly.GetType("Il2CppFishySteamworks.CommonSocket");
             MethodInfo send = socket != null ? AccessTools.Method(socket, "Send") : null;
             if (send != null)
                 Repairs.PatchMethod(send, typeof(World), postfix: nameof(AfterSocketSend));

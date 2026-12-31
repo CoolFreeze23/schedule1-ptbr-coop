@@ -232,9 +232,10 @@ namespace S1CoopTalk
 
         private static int CountUninitialized()
         {
+            // The network's own list. Searching the whole scene instead takes 40 ms, which shows as a stutter.
             int n = 0;
-            foreach (BuildableItem item in Resources.FindObjectsOfTypeAll<BuildableItem>())
-                if (item != null && item.gameObject.scene.IsValid() && !item.IsDestroyed && !item.Initialized && item.IsSpawned)
+            foreach (Il2CppSystem.Collections.Generic.KeyValuePair<int, NetworkObject> spawned in InstanceFinder.ClientManager.Objects.Spawned)
+                if (spawned.Value != null && spawned.Value.TryGetComponent(out BuildableItem item) && !item.IsDestroyed && !item.Initialized)
                     n++;
             return n;
         }
@@ -418,7 +419,7 @@ namespace S1CoopTalk
             }
 
             if (configuration)
-                foreach (Il2CppScheduleOne.Property.Property property in Resources.FindObjectsOfTypeAll<Il2CppScheduleOne.Property.Property>())
+                foreach (Il2CppScheduleOne.Property.Property property in Il2CppScheduleOne.Property.Property.Properties)
                 {
                     if (property == null || property.Configurables == null)
                         continue;
@@ -437,7 +438,7 @@ namespace S1CoopTalk
         // A player who left, or whose "done" got lost, must not keep a station locked for everyone.
         private static void ClearStaleConfigurers()
         {
-            foreach (Il2CppScheduleOne.Property.Property property in Resources.FindObjectsOfTypeAll<Il2CppScheduleOne.Property.Property>())
+            foreach (Il2CppScheduleOne.Property.Property property in Il2CppScheduleOne.Property.Property.Properties)
             {
                 if (property == null || property.Configurables == null)
                     continue;

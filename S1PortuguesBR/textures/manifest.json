@@ -1,543 +1,980 @@
 [
-{
-"name": "Auto shop sign",
-"file": "Auto_shop_sign.png",
-"avg": null
-},
-{
-"name": "BlueForSaleSignTex",
-"file": "BlueForSaleSignTex.png",
-"avg": null
-},
-{
-"name": "ForSaleSignTex",
-"file": "ForSaleSignTex.png",
-"avg": null
-},
-{
-"name": "VehicleSaleSign",
-"file": "VehicleSaleSign.png",
-"avg": null
-},
-{
-"name": "Sold sign",
-"file": "Sold_sign.png",
-"avg": null
-},
-{
-"name": "Sign_CheckpointAhead",
-"file": "Sign_CheckpointAhead.png",
-"avg": null
-},
-{
-"name": "parkinggarage sign tex",
-"file": "parkinggarage_sign_tex.png",
-"avg": null
-},
-{
-"name": "parkinggarage sign tex 1",
-"file": "parkinggarage_sign_tex_1.png",
-"avg": null
-},
-{
-"name": "paymenttypesign_card",
-"file": "paymenttypesign_card.png",
-"avg": null
-},
-{
-"name": "paymenttypesign_cash",
-"file": "paymenttypesign_cash.png",
-"avg": null
-},
-{
-"name": "Hyland range logo",
-"file": "Hyland_range_logo.png",
-"avg": null
-},
-{
-"name": "Sewer office sign",
-"file": "Sewer_office_sign.png",
-"avg": null
-},
-{
-"name": "sewer sign tex",
-"file": "sewer_sign_tex.png",
-"avg": null
-},
-{
-"name": "staff only sign tex",
-"file": "staff_only_sign_tex.png",
-"avg": null
-},
-{
-"name": "koyama sign",
-"file": "koyama_sign.png",
-"avg": null
-},
-{
-"name": "Storage warehouse logo",
-"file": "Storage_warehouse_logo.png",
-"avg": null
-},
-{
-"name": "Sign",
-"file": "Sign_1379.png",
-"avg": [
-215,
-212,
-191
-]
-},
-{
-"name": "Sign",
-"file": "Sign_1458.png",
-"avg": [
-248,
-247,
-243
-]
-},
-{
-"name": "Car wash sign tex",
-"file": "Car_wash_sign_tex.png",
-"avg": null
-},
-{
-"name": "acid bottle label",
-"file": "acid_bottle_label.png",
-"avg": null
-},
-{
-"name": "Iodine label texc",
-"file": "Iodine_label_texc_1316.png",
-"avg": [
-200,
-150,
-86
-]
-},
-{
-"name": "Iodine label texc",
-"file": "Iodine_label_texc_2252.png",
-"avg": [
-85,
-52,
-187
-]
-},
-{
-"name": "Metal cannister_Label_BaseColor",
-"file": "Metal_cannister_Label_BaseColor.png",
-"avg": null
-},
-{
-"name": "liquorstore_Banner_AlbedoTransparency",
-"file": "liquorstore_Banner_AlbedoTransparency.png",
-"avg": null
-},
-{
-"name": "liquorstore_Label_AlbedoTransparency",
-"file": "liquorstore_Label_AlbedoTransparency.png",
-"avg": null
-},
-{
-"name": "chateau la peepee label tex",
-"file": "chateau_la_peepee_label_tex.png",
-"avg": null
-},
-{
-"name": "Fertilizer label tex",
-"file": "Fertilizer_label_tex.png",
-"avg": null
-},
-{
-"name": "PGR label tex",
-"file": "PGR_label_tex.png",
-"avg": null
-},
-{
-"name": "SpeedGrow label tex",
-"file": "SpeedGrow_label_tex.png",
-"avg": null
-},
-{
-"name": "sour diesel label tex",
-"file": "sour_diesel_label_tex.png",
-"avg": null
-},
-{
-"name": "green crack label tex",
-"file": "green_crack_label_tex.png",
-"avg": null
-},
-{
-"name": "GranddaddyPurple label tex",
-"file": "GranddaddyPurple_label_tex.png",
-"avg": null
-},
-{
-"name": "HAM Legal Services Banner",
-"file": "HAM_Legal_Services_Banner.png",
-"avg": null
-},
-{
-"name": "Taco ticklers banner",
-"file": "Taco_ticklers_banner.png",
-"avg": null
-},
-{
-"name": "fast food sign tex",
-"file": "fast_food_sign_tex.png",
-"avg": null
-},
-{
-"name": "Sauerkraut supreme pizza logo",
-"file": "Sauerkraut_supreme_pizza_logo.png",
-"avg": null
-},
-{
-"name": "Horse semen label",
-"file": "Horse_semen_label.png",
-"avg": null
-},
-{
-"name": "mouth wash label maty",
-"file": "mouth_wash_label_maty.png",
-"avg": null
-},
-{
-"name": "Wanklers_Posters",
-"file": "Wanklers_Posters.png",
-"avg": null
-},
-{
-"name": "Rays realty banner",
-"file": "Rays_realty_banner.png",
-"avg": null
-},
-{
-"name": "Lenny Banner",
-"file": "Lenny_Banner.png",
-"avg": null
-},
-{
-"name": "Cuke Banner",
-"file": "Cuke_Banner.png",
-"avg": null
-},
-{
-"name": "liquid meth label mat",
-"file": "liquid_meth_label_mat.png",
-"avg": null
-},
-{
-"name": "phosphorus label tex",
-"file": "phosphorus_label_tex.png",
-"avg": null
-},
-{
-"name": "MenuTitle",
-"file": "MenuTitle.png",
-"avg": null
-},
-{
-"name": "Extended logo with shadow",
-"file": "Extended_logo_with_shadow.png",
-"avg": null
-},
-{
-"name": "bar_Sign_AlbedoTransparency",
-"file": "bar_Sign_AlbedoTransparency.png",
-"avg": null
-},
-{
-"name": "bar_Sign_AlbedoTransparency 1",
-"file": "bar_Sign_AlbedoTransparency_1.png",
-"avg": null
-},
-{
-"name": "pawnshop_Board_AlbedoTransparency",
-"file": "pawnshop_Board_AlbedoTransparency.png",
-"avg": null
-},
-{
-"name": "Pointer road sign hyland point",
-"file": "Pointer_road_sign_hyland_point.png",
-"avg": null
-},
-{
-"name": "T_sign_BC",
-"file": "T_sign_BC.png",
-"avg": null
-},
-{
-"name": "PolygonGangWarfare_Texture_01_A",
-"file": "PolygonGangWarfare_Texture_01_A.png",
-"avg": null
-},
-{
-"name": "whisky bottle label",
-"file": "whisky_bottle_label.png",
-"avg": null
-},
-{
-"name": "energy drink label",
-"file": "energy_drink_label.png",
-"avg": null
-},
-{
-"name": "vending machine selectionlabel tex",
-"file": "vending_machine_selectionlabel_tex.png",
-"avg": null
-},
-{
-"name": "offensenotice",
-"file": "offensenotice.png",
-"avg": null
-},
-{
-"name": "HospitalBill",
-"file": "HospitalBill.png",
-"avg": null
-},
-{
-"name": "CartelIntroNote",
-"file": "CartelIntroNote.png",
-"avg": null
-},
-{
-"name": "BankNoteModelTex",
-"file": "BankNoteModelTex.png",
-"avg": null
-},
-{
-"name": "BankNoteModelTex reducedres",
-"file": "BankNoteModelTex_reducedres.png",
-"avg": null
-},
-{
-"name": "Benzies family",
-"file": "Benzies_family.png",
-"avg": null
-},
-{
-"name": "BulletproofVestTex_Police",
-"file": "BulletproofVestTex_Police.png",
-"avg": null
-},
-{
-"name": "PoliceCapTex",
-"file": "PoliceCapTex.png",
-"avg": null
-},
-{
-"name": "umbrella_police_decal",
-"file": "umbrella_police_decal.png",
-"avg": null
-},
-{
-"name": "suv_Body_AlbedoTransparency generic POLICE",
-"file": "suv_Body_AlbedoTransparency_generic_POLICE.png",
-"avg": null
-},
-{
-"name": "Police line",
-"file": "Police_line.png",
-"avg": null
-},
-{
-"name": "Closed for renovation",
-"file": "Closed_for_renovation.png",
-"avg": null
-},
-{
-"name": "Company",
-"file": "Company.png",
-"avg": null
-},
-{
-"name": "OpeningHours",
-"file": "OpeningHours.png",
-"avg": null
-},
-{
-"name": "Please knock",
-"file": "Please_knock.png",
-"avg": null
-},
-{
-"name": "Sauerkraut supreme motto",
-"file": "Sauerkraut_supreme_motto.png",
-"avg": null
-},
-{
-"name": "Slot winnings guide",
-"file": "Slot_winnings_guide.png",
-"avg": null
-},
-{
-"name": "sticky note",
-"file": "sticky_note.png",
-"avg": null
-},
-{
-"name": "Substrate bag tex",
-"file": "Substrate_bag_tex.png",
-"avg": null
-},
-{
-"name": "T-Shirt_Graphic_Hot",
-"file": "T-Shirt_Graphic_Hot.png",
-"avg": null
-},
-{
-"name": "Gas Mart T-Shirt",
-"file": "Gas_Mart_T-Shirt.png",
-"avg": null
-},
-{
-"name": "Fast Food T-Shirt",
-"file": "Fast_Food_T-Shirt.png",
-"avg": null
-},
-{
-"name": "Loading bay",
-"file": "Loading_bay.png",
-"avg": null
-},
-{
-"name": "Loading bay 1",
-"file": "Loading_bay_1.png",
-"avg": null
-},
-{
-"name": "Loading bay 2",
-"file": "Loading_bay_2.png",
-"avg": null
-},
-{
-"name": "Loading bay 3",
-"file": "Loading_bay_3.png",
-"avg": null
-},
-{
-"name": "ATM_Display",
-"file": "ATM_Display.png",
-"avg": null
-},
-{
-"name": "vendingmachine_Panel_AlbedoTransparency",
-"file": "vendingmachine_Panel_AlbedoTransparency.png",
-"avg": null
-},
-{
-"name": "vendingmachine_Door_AlbedoTransparency",
-"file": "vendingmachine_Door_AlbedoTransparency.png",
-"avg": null
-},
-{
-"name": "vendingmachine_Door_AlbedoTransparency 1",
-"file": "vendingmachine_Door_AlbedoTransparency_1.png",
-"avg": null
-},
-{
-"name": "Graffiti_BS",
-"file": "Graffiti_BS.png",
-"avg": null
-},
-{
-"name": "Graffiti_Burrito",
-"file": "Graffiti_Burrito.png",
-"avg": null
-},
-{
-"name": "Graffiti_FTP",
-"file": "Graffiti_FTP.png",
-"avg": null
-},
-{
-"name": "Graffiti_Jakey",
-"file": "Graffiti_Jakey.png",
-"avg": null
-},
-{
-"name": "Graffiti_JJ",
-"file": "Graffiti_JJ.png",
-"avg": null
-},
-{
-"name": "Graffiti_JJ2",
-"file": "Graffiti_JJ2.png",
-"avg": null
-},
-{
-"name": "Graffiti_King",
-"file": "Graffiti_King.png",
-"avg": null
-},
-{
-"name": "Graffiti_LegalizeRanch",
-"file": "Graffiti_LegalizeRanch.png",
-"avg": null
-},
-{
-"name": "Graffiti_MedicalClinic",
-"file": "Graffiti_MedicalClinic.png",
-"avg": null
-},
-{
-"name": "Graffiti_Mitsubishi",
-"file": "Graffiti_Mitsubishi.png",
-"avg": null
-},
-{
-"name": "Graffiti_Piss",
-"file": "Graffiti_Piss.png",
-"avg": null
-},
-{
-"name": "Graffiti_PrivateProperty",
-"file": "Graffiti_PrivateProperty.png",
-"avg": null
-},
-{
-"name": "Graffiti_RIPBozo",
-"file": "Graffiti_RIPBozo.png",
-"avg": null
-},
-{
-"name": "Graffiti_RipDenny",
-"file": "Graffiti_RipDenny.png",
-"avg": null
-},
-{
-"name": "Graffiti_Shithead",
-"file": "Graffiti_Shithead.png",
-"avg": null
-},
-{
-"name": "Graffiti_Spaghetti",
-"file": "Graffiti_Spaghetti.png",
-"avg": null
-},
-{
-"name": "Graffiti_Throne",
-"file": "Graffiti_Throne.png",
-"avg": null
-},
-{
-"name": "Graffiti_Trent",
-"file": "Graffiti_Trent.png",
-"avg": null
-},
-{
-"name": "Graffiti_VsForPresident",
-"file": "Graffiti_VsForPresident.png",
-"avg": null
-},
-{
-"name": "OfficeSign_occlusion",
-"file": "OfficeSign_occlusion.png",
-"avg": null
-}
+ {
+  "name": "Auto shop sign",
+  "file": "Auto_shop_sign.png",
+  "avg": null
+ },
+ {
+  "name": "BlueForSaleSignTex",
+  "file": "BlueForSaleSignTex.png",
+  "avg": null
+ },
+ {
+  "name": "ForSaleSignTex",
+  "file": "ForSaleSignTex.png",
+  "avg": null
+ },
+ {
+  "name": "VehicleSaleSign",
+  "file": "VehicleSaleSign.png",
+  "avg": null
+ },
+ {
+  "name": "Sold sign",
+  "file": "Sold_sign.png",
+  "avg": null
+ },
+ {
+  "name": "Sign_CheckpointAhead",
+  "file": "Sign_CheckpointAhead.png",
+  "avg": null
+ },
+ {
+  "name": "parkinggarage sign tex",
+  "file": "parkinggarage_sign_tex.png",
+  "avg": null
+ },
+ {
+  "name": "parkinggarage sign tex 1",
+  "file": "parkinggarage_sign_tex_1.png",
+  "avg": null
+ },
+ {
+  "name": "paymenttypesign_card",
+  "file": "paymenttypesign_card.png",
+  "avg": null
+ },
+ {
+  "name": "paymenttypesign_cash",
+  "file": "paymenttypesign_cash.png",
+  "avg": null
+ },
+ {
+  "name": "Hyland range logo",
+  "file": "Hyland_range_logo.png",
+  "avg": null
+ },
+ {
+  "name": "Sewer office sign",
+  "file": "Sewer_office_sign.png",
+  "avg": null
+ },
+ {
+  "name": "sewer sign tex",
+  "file": "sewer_sign_tex.png",
+  "avg": null
+ },
+ {
+  "name": "staff only sign tex",
+  "file": "staff_only_sign_tex.png",
+  "avg": null
+ },
+ {
+  "name": "koyama sign",
+  "file": "koyama_sign.png",
+  "avg": null
+ },
+ {
+  "name": "Storage warehouse logo",
+  "file": "Storage_warehouse_logo.png",
+  "avg": null
+ },
+ {
+  "name": "Sign",
+  "file": "Sign_1379.png",
+  "avg": [
+   215,
+   212,
+   191
+  ]
+ },
+ {
+  "name": "Sign",
+  "file": "Sign_1458.png",
+  "avg": [
+   248,
+   247,
+   243
+  ]
+ },
+ {
+  "name": "Car wash sign tex",
+  "file": "Car_wash_sign_tex.png",
+  "avg": null
+ },
+ {
+  "name": "acid bottle label",
+  "file": "acid_bottle_label.png",
+  "avg": null
+ },
+ {
+  "name": "Iodine label texc",
+  "file": "Iodine_label_texc_1316.png",
+  "avg": [
+   200,
+   150,
+   86
+  ]
+ },
+ {
+  "name": "Iodine label texc",
+  "file": "Iodine_label_texc_2252.png",
+  "avg": [
+   85,
+   52,
+   187
+  ]
+ },
+ {
+  "name": "Metal cannister_Label_BaseColor",
+  "file": "Metal_cannister_Label_BaseColor.png",
+  "avg": null
+ },
+ {
+  "name": "liquorstore_Banner_AlbedoTransparency",
+  "file": "liquorstore_Banner_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "liquorstore_Label_AlbedoTransparency",
+  "file": "liquorstore_Label_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "chateau la peepee label tex",
+  "file": "chateau_la_peepee_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "Fertilizer label tex",
+  "file": "Fertilizer_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "PGR label tex",
+  "file": "PGR_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "SpeedGrow label tex",
+  "file": "SpeedGrow_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "sour diesel label tex",
+  "file": "sour_diesel_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "green crack label tex",
+  "file": "green_crack_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "GranddaddyPurple label tex",
+  "file": "GranddaddyPurple_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "HAM Legal Services Banner",
+  "file": "HAM_Legal_Services_Banner.png",
+  "avg": null
+ },
+ {
+  "name": "Taco ticklers banner",
+  "file": "Taco_ticklers_banner.png",
+  "avg": null
+ },
+ {
+  "name": "fast food sign tex",
+  "file": "fast_food_sign_tex.png",
+  "avg": null
+ },
+ {
+  "name": "Sauerkraut supreme pizza logo",
+  "file": "Sauerkraut_supreme_pizza_logo.png",
+  "avg": null
+ },
+ {
+  "name": "Horse semen label",
+  "file": "Horse_semen_label.png",
+  "avg": null
+ },
+ {
+  "name": "mouth wash label maty",
+  "file": "mouth_wash_label_maty.png",
+  "avg": null
+ },
+ {
+  "name": "Wanklers_Posters",
+  "file": "Wanklers_Posters.png",
+  "avg": null
+ },
+ {
+  "name": "Rays realty banner",
+  "file": "Rays_realty_banner.png",
+  "avg": null
+ },
+ {
+  "name": "Lenny Banner",
+  "file": "Lenny_Banner.png",
+  "avg": null
+ },
+ {
+  "name": "Cuke Banner",
+  "file": "Cuke_Banner.png",
+  "avg": null
+ },
+ {
+  "name": "liquid meth label mat",
+  "file": "liquid_meth_label_mat.png",
+  "avg": null
+ },
+ {
+  "name": "phosphorus label tex",
+  "file": "phosphorus_label_tex.png",
+  "avg": null
+ },
+ {
+  "name": "MenuTitle",
+  "file": "MenuTitle.png",
+  "avg": null
+ },
+ {
+  "name": "Extended logo with shadow",
+  "file": "Extended_logo_with_shadow.png",
+  "avg": null
+ },
+ {
+  "name": "bar_Sign_AlbedoTransparency",
+  "file": "bar_Sign_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "bar_Sign_AlbedoTransparency 1",
+  "file": "bar_Sign_AlbedoTransparency_1.png",
+  "avg": null
+ },
+ {
+  "name": "pawnshop_Board_AlbedoTransparency",
+  "file": "pawnshop_Board_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "Pointer road sign hyland point",
+  "file": "Pointer_road_sign_hyland_point.png",
+  "avg": null
+ },
+ {
+  "name": "T_sign_BC",
+  "file": "T_sign_BC.png",
+  "avg": null
+ },
+ {
+  "name": "PolygonGangWarfare_Texture_01_A",
+  "file": "PolygonGangWarfare_Texture_01_A.png",
+  "avg": null
+ },
+ {
+  "name": "whisky bottle label",
+  "file": "whisky_bottle_label.png",
+  "avg": null
+ },
+ {
+  "name": "energy drink label",
+  "file": "energy_drink_label.png",
+  "avg": null
+ },
+ {
+  "name": "vending machine selectionlabel tex",
+  "file": "vending_machine_selectionlabel_tex.png",
+  "avg": null
+ },
+ {
+  "name": "HospitalBill",
+  "file": "HospitalBill.png",
+  "avg": null
+ },
+ {
+  "name": "CartelIntroNote",
+  "file": "CartelIntroNote.png",
+  "avg": null
+ },
+ {
+  "name": "BankNoteModelTex",
+  "file": "BankNoteModelTex.png",
+  "avg": null
+ },
+ {
+  "name": "BankNoteModelTex reducedres",
+  "file": "BankNoteModelTex_reducedres.png",
+  "avg": null
+ },
+ {
+  "name": "Benzies family",
+  "file": "Benzies_family.png",
+  "avg": null
+ },
+ {
+  "name": "BulletproofVestTex_Police",
+  "file": "BulletproofVestTex_Police.png",
+  "avg": null
+ },
+ {
+  "name": "PoliceCapTex",
+  "file": "PoliceCapTex.png",
+  "avg": null
+ },
+ {
+  "name": "umbrella_police_decal",
+  "file": "umbrella_police_decal.png",
+  "avg": null
+ },
+ {
+  "name": "suv_Body_AlbedoTransparency generic POLICE",
+  "file": "suv_Body_AlbedoTransparency_generic_POLICE.png",
+  "avg": null
+ },
+ {
+  "name": "Police line",
+  "file": "Police_line.png",
+  "avg": null
+ },
+ {
+  "name": "Closed for renovation",
+  "file": "Closed_for_renovation.png",
+  "avg": null
+ },
+ {
+  "name": "Company",
+  "file": "Company.png",
+  "avg": null
+ },
+ {
+  "name": "OpeningHours",
+  "file": "OpeningHours.png",
+  "avg": null
+ },
+ {
+  "name": "Please knock",
+  "file": "Please_knock.png",
+  "avg": null
+ },
+ {
+  "name": "Sauerkraut supreme motto",
+  "file": "Sauerkraut_supreme_motto.png",
+  "avg": null
+ },
+ {
+  "name": "Slot winnings guide",
+  "file": "Slot_winnings_guide.png",
+  "avg": null
+ },
+ {
+  "name": "sticky note",
+  "file": "sticky_note.png",
+  "avg": null
+ },
+ {
+  "name": "Substrate bag tex",
+  "file": "Substrate_bag_tex.png",
+  "avg": null
+ },
+ {
+  "name": "T-Shirt_Graphic_Hot",
+  "file": "T-Shirt_Graphic_Hot.png",
+  "avg": null
+ },
+ {
+  "name": "Gas Mart T-Shirt",
+  "file": "Gas_Mart_T-Shirt.png",
+  "avg": null
+ },
+ {
+  "name": "Fast Food T-Shirt",
+  "file": "Fast_Food_T-Shirt.png",
+  "avg": null
+ },
+ {
+  "name": "Loading bay",
+  "file": "Loading_bay.png",
+  "avg": null
+ },
+ {
+  "name": "Loading bay 1",
+  "file": "Loading_bay_1.png",
+  "avg": null
+ },
+ {
+  "name": "Loading bay 2",
+  "file": "Loading_bay_2.png",
+  "avg": null
+ },
+ {
+  "name": "Loading bay 3",
+  "file": "Loading_bay_3.png",
+  "avg": null
+ },
+ {
+  "name": "ATM_Display",
+  "file": "ATM_Display.png",
+  "avg": null
+ },
+ {
+  "name": "vendingmachine_Panel_AlbedoTransparency",
+  "file": "vendingmachine_Panel_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "vendingmachine_Door_AlbedoTransparency",
+  "file": "vendingmachine_Door_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "vendingmachine_Door_AlbedoTransparency 1",
+  "file": "vendingmachine_Door_AlbedoTransparency_1.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_BS",
+  "file": "Graffiti_BS.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Burrito",
+  "file": "Graffiti_Burrito.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_FTP",
+  "file": "Graffiti_FTP.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Jakey",
+  "file": "Graffiti_Jakey.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_JJ",
+  "file": "Graffiti_JJ.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_JJ2",
+  "file": "Graffiti_JJ2.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_King",
+  "file": "Graffiti_King.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_LegalizeRanch",
+  "file": "Graffiti_LegalizeRanch.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_MedicalClinic",
+  "file": "Graffiti_MedicalClinic.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Mitsubishi",
+  "file": "Graffiti_Mitsubishi.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Piss",
+  "file": "Graffiti_Piss.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_PrivateProperty",
+  "file": "Graffiti_PrivateProperty.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_RIPBozo",
+  "file": "Graffiti_RIPBozo.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_RipDenny",
+  "file": "Graffiti_RipDenny.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Shithead",
+  "file": "Graffiti_Shithead.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Spaghetti",
+  "file": "Graffiti_Spaghetti.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Throne",
+  "file": "Graffiti_Throne.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Trent",
+  "file": "Graffiti_Trent.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_VsForPresident",
+  "file": "Graffiti_VsForPresident.png",
+  "avg": null
+ },
+ {
+  "name": "OfficeSign_occlusion",
+  "file": "OfficeSign_occlusion.png",
+  "avg": null
+ },
+ {
+  "name": "Bottle_Addronall_Color",
+  "file": "Bottle_Addronall_Color.png",
+  "avg": null
+ },
+ {
+  "name": "Bottle_Viagor_Color",
+  "file": "Bottle_Viagor_Color.png",
+  "avg": null
+ },
+ {
+  "name": "Cuke can tex",
+  "file": "Cuke_can_tex.png",
+  "avg": null
+ },
+ {
+  "name": "Gas station sign billboard",
+  "file": "Gas_station_sign_billboard.png",
+  "avg": null
+ },
+ {
+  "name": "Mailboxes2_Albedo",
+  "file": "Mailboxes2_Albedo.jpg",
+  "avg": null
+ },
+ {
+  "name": "Police title",
+  "file": "Police_title.png",
+  "avg": null
+ },
+ {
+  "name": "Signs_Building_Color",
+  "file": "Signs_Building_Color.png",
+  "avg": null
+ },
+ {
+  "name": "T-Shirt_Graphic_CrackAttack",
+  "file": "T-Shirt_Graphic_CrackAttack.png",
+  "avg": null
+ },
+ {
+  "name": "boutique store main_Base_Color",
+  "file": "boutique_store_main_Base_Color.jpg",
+  "avg": null
+ },
+ {
+  "name": "cigarettebox_Base_Color",
+  "file": "cigarettebox_Base_Color.png",
+  "avg": null
+ },
+ {
+  "name": "soilbag_DefaultMaterial_AlbedoTransparency",
+  "file": "soilbag_DefaultMaterial_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "soilbag_middle",
+  "file": "soilbag_middle.png",
+  "avg": null
+ },
+ {
+  "name": "16-tacoticklers",
+  "file": "16-tacoticklers.png",
+  "avg": null
+ },
+ {
+  "name": "Blackjack playing table",
+  "file": "Blackjack_playing_table.png",
+  "avg": null
+ },
+ {
+  "name": "Bottle_Viagor Icon",
+  "file": "Bottle_Viagor_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Car Wash",
+  "file": "Car_Wash.png",
+  "avg": null
+ },
+ {
+  "name": "ChateauLaPeepee__Icon",
+  "file": "ChateauLaPeepee__Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Cuke_Icon",
+  "file": "Cuke_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Door_Base_color",
+  "file": "Door_Base_color.png",
+  "avg": null
+ },
+ {
+  "name": "Employee of the month",
+  "file": "Employee_of_the_month.png",
+  "avg": null
+ },
+ {
+  "name": "EnergyDrink__Icon",
+  "file": "EnergyDrink__Icon.png",
+  "avg": null
+ },
+ {
+  "name": "ExtraLongLifeSoil_Stored_Icon",
+  "file": "ExtraLongLifeSoil_Stored_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "FaceTattoos1",
+  "file": "FaceTattoos1.png",
+  "avg": null
+ },
+ {
+  "name": "Fertilizer_Icon",
+  "file": "Fertilizer_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "FluMedicine_Icon",
+  "file": "FluMedicine_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Gazebo_Partybus_Color",
+  "file": "Gazebo_Partybus_Color.png",
+  "avg": null
+ },
+ {
+  "name": "GraffitiCleaner_Equippable_Icon",
+  "file": "GraffitiCleaner_Equippable_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Graffiti_Cock",
+  "file": "Graffiti_Cock.png",
+  "avg": null
+ },
+ {
+  "name": "GranddaddyPurpleSeed_Icon",
+  "file": "GranddaddyPurpleSeed_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "GreenCrack_Icon",
+  "file": "GreenCrack_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "HorseSemen__Icon",
+  "file": "HorseSemen__Icon.png",
+  "avg": null
+ },
+ {
+  "name": "HotShirt_Icon",
+  "file": "HotShirt_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Iodine_Icon",
+  "file": "Iodine_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Jessi_Mugshot",
+  "file": "Jessi_Mugshot.png",
+  "avg": null
+ },
+ {
+  "name": "Kyle_Mugshot",
+  "file": "Kyle_Mugshot.png",
+  "avg": null
+ },
+ {
+  "name": "Laundromat",
+  "file": "Laundromat.png",
+  "avg": null
+ },
+ {
+  "name": "LiquidMeth_Icon",
+  "file": "LiquidMeth_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "MetalSign_Built_Icon",
+  "file": "MetalSign_Built_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Motor Oil_Icon",
+  "file": "Motor_Oil_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Mouth wash_Icon",
+  "file": "Mouth_wash_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Note1_Icon",
+  "file": "Note1_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Note2_Icon",
+  "file": "Note2_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Note3_Icon",
+  "file": "Note3_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "OldManJimmys__Icon",
+  "file": "OldManJimmys__Icon.png",
+  "avg": null
+ },
+ {
+  "name": "PGR_Icon",
+  "file": "PGR_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "PartyBus_Color",
+  "file": "PartyBus_Color.jpg",
+  "avg": null
+ },
+ {
+  "name": "Phosphorus_Icon",
+  "file": "Phosphorus_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "PolygonGangWarfare_Emissive_01_A",
+  "file": "PolygonGangWarfare_Emissive_01_A.png",
+  "avg": null
+ },
+ {
+  "name": "RDX_Stored_Icon",
+  "file": "RDX_Stored_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "RTB playing table",
+  "file": "RTB_playing_table.png",
+  "avg": null
+ },
+ {
+  "name": "Roof_Base_color",
+  "file": "Roof_Base_color_1504.png",
+  "avg": [
+   178,
+   115,
+   115
+  ]
+ },
+ {
+  "name": "Soil_Icon",
+  "file": "Soil_Icon_1025.png",
+  "avg": [
+   89,
+   77,
+   85
+  ]
+ },
+ {
+  "name": "Soil_Icon",
+  "file": "Soil_Icon_845.png",
+  "avg": [
+   61,
+   73,
+   61
+  ]
+ },
+ {
+  "name": "SourDieselSeed_Icon",
+  "file": "SourDieselSeed_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "SpeedGrow_Icon",
+  "file": "SpeedGrow_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Spray can_Icon",
+  "file": "Spray_can_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "Substrate Bag Icon",
+  "file": "Substrate_Bag_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "T-Shirt_Graphic_Alpha_color",
+  "file": "T-Shirt_Graphic_Alpha_color.png",
+  "avg": null
+ },
+ {
+  "name": "Taco ticklers",
+  "file": "Taco_ticklers.png",
+  "avg": null
+ },
+ {
+  "name": "Utopia",
+  "file": "Utopia.png",
+  "avg": null
+ },
+ {
+  "name": "Weapons spraypaint",
+  "file": "Weapons_spraypaint.png",
+  "avg": null
+ },
+ {
+  "name": "WoodlSign_Built_Icon",
+  "file": "WoodlSign_Built_Icon.png",
+  "avg": null
+ },
+ {
+  "name": "car wash_Base_Color",
+  "file": "car_wash_Base_Color.jpg",
+  "avg": null
+ },
+ {
+  "name": "cash_front",
+  "file": "cash_front.png",
+  "avg": null
+ },
+ {
+  "name": "cash_side",
+  "file": "cash_side.png",
+  "avg": null
+ },
+ {
+  "name": "extra long lasting soil tex",
+  "file": "extra_long_lasting_soil_tex.png",
+  "avg": null
+ },
+ {
+  "name": "fast foot cap tex",
+  "file": "fast_foot_cap_tex.png",
+  "avg": null
+ },
+ {
+  "name": "gas bottle_Base_Color",
+  "file": "gas_bottle_Base_Color.png",
+  "avg": null
+ },
+ {
+  "name": "long lasting soil tex",
+  "file": "long_lasting_soil_tex.png",
+  "avg": null
+ },
+ {
+  "name": "packaging tool_Base_Color",
+  "file": "packaging_tool_Base_Color.jpg",
+  "avg": null
+ },
+ {
+  "name": "payphone_Base_Color",
+  "file": "payphone_Base_Color.png",
+  "avg": null
+ },
+ {
+  "name": "private property",
+  "file": "private_property.png",
+  "avg": null
+ },
+ {
+  "name": "rdx_DefaultMaterial_AlbedoTransparency",
+  "file": "rdx_DefaultMaterial_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "recycler main_Base_Color",
+  "file": "recycler_main_Base_Color.jpg",
+  "avg": null
+ },
+ {
+  "name": "shitbox_Main_AlbedoTransparency",
+  "file": "shitbox_Main_AlbedoTransparency_491.jpg",
+  "avg": [
+   102,
+   101,
+   101
+  ]
+ },
+ {
+  "name": "slot machine main base",
+  "file": "slot_machine_main_base.png",
+  "avg": null
+ },
+ {
+  "name": "spray paint_Base_Color",
+  "file": "spray_paint_Base_Color_1235.png",
+  "avg": [
+   169,
+   175,
+   190
+  ]
+ },
+ {
+  "name": "spray paint_Base_Color",
+  "file": "spray_paint_Base_Color_1281.png",
+  "avg": [
+   100,
+   97,
+   97
+  ]
+ },
+ {
+  "name": "toke art",
+  "file": "toke_art.png",
+  "avg": null
+ },
+ {
+  "name": "vendingmachine_Body_AlbedoTransparency",
+  "file": "vendingmachine_Body_AlbedoTransparency.png",
+  "avg": null
+ },
+ {
+  "name": "shitbox_Main_AlbedoTransparency",
+  "file": null,
+  "avg": [
+   233,
+   232,
+   232
+  ]
+ },
+ {
+  "name": "Roof_Base_color",
+  "file": null,
+  "avg": [
+   44,
+   41,
+   40
+  ]
+ }
 ]

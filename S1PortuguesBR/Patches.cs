@@ -21,6 +21,9 @@ namespace S1PortuguesBR
         private static readonly HashSet<int> Typewriter = new HashSet<int>();
         private static bool _inRefresh;
 
+        /// <summary>The game decides what to draw right before drawing. Copying any earlier would be a frame late.</summary>
+        public static void BuildingsHidden() => Culling.Tick();
+
         public static void Apply(HarmonyLib.Harmony h)
         {
             Prefix(h, AccessTools.PropertySetter(typeof(TMP_Text), nameof(TMP_Text.text)), nameof(TmpSetText));
@@ -28,11 +31,8 @@ namespace S1PortuguesBR
             Prefix(h, AccessTools.Method(typeof(TextMeshProUGUI), "OnEnable"), nameof(TmpOnEnable));
             Prefix(h, AccessTools.Method(typeof(TextMeshPro), "OnEnable"), nameof(TmpOnEnable));
             Prefix(h, AccessTools.PropertySetter(typeof(Text), nameof(Text.text)), nameof(UguiSetText));
+            Hook(h, AccessTools.Method(typeof(Il2CppScheduleOne.OcclusionCulling.OcclusionCullingRuntime), "OnBeginContextRendering"), nameof(BuildingsHidden), after: true);
             Prefix(h, AccessTools.Method(typeof(Text), "OnEnable"), nameof(UguiOnEnable));
-
-            MethodBase settingsEnable = AccessTools.Method(typeof(SettingsScreen), "OnEnable");
-            if (settingsEnable != null)
-                h.Patch(settingsEnable, postfix: new HarmonyMethod(typeof(Patches), nameof(SettingsOpened)));
 
             Prefix(h, AccessTools.Method(typeof(DialogueCanvas), nameof(DialogueCanvas.DisplayDialogueNode)), nameof(DialogueNode));
             MethodBase getEntry = AccessTools.Method(typeof(VODatabase), nameof(VODatabase.GetEntry));
@@ -40,17 +40,12 @@ namespace S1PortuguesBR
                 h.Patch(getEntry, prefix: new HarmonyMethod(typeof(Patches), nameof(VoiceEntry)));
             Prefix(h, AccessTools.Method(typeof(VODatabaseEntry), nameof(VODatabaseEntry.GetRandomClip)), nameof(VoiceClip));
             Prefix(h, AccessTools.Method(typeof(CallInterface), nameof(CallInterface.StartCall)), nameof(CallStart));
-            MethodBase mixName = AccessTools.Method(typeof(NewMixScreen), nameof(NewMixScreen.GenerateUniqueName));
-            if (mixName != null)
-                h.Patch(mixName, prefix: new HarmonyMethod(typeof(Patches), nameof(MixName)));
-
-            foreach (string name in new[] { nameof(HintDisplay.ShowHint), nameof(HintDisplay.ShowHint_10s), nameof(HintDisplay.ShowHint_20s) })
-                Prefix(h, AccessTools.Method(typeof(HintDisplay), name), nameof(HintText));
-            foreach (string name in new[] { nameof(HintDisplay.QueueHint), nameof(HintDisplay.QueueHint_10s), nameof(HintDisplay.QueueHint_20s) })
-                Prefix(h, AccessTools.Method(typeof(HintDisplay), name), nameof(HintMessage));
+            Prefix(h, AccessTools.Method(typeof(HintDisplay), nameof(HintDisplay.ShowOrQueueHint)), nameof(HintText));
         }
 
-        private static void Prefix(HarmonyLib.Harmony h, MethodBase target, string patch)
+        private static void Prefix(HarmonyLib.Harmony h, MethodBase target, string patch) => Hook(h, target, patch, false);
+
+        private static void Hook(HarmonyLib.Harmony h, MethodBase target, string patch, bool after)
         {
             try
             {
@@ -59,7 +54,8 @@ namespace S1PortuguesBR
                     Mod.Log.Warning("Patch target missing for " + patch);
                     return;
                 }
-                h.Patch(target, prefix: new HarmonyMethod(typeof(Patches), patch));
+                var method = new HarmonyMethod(typeof(Patches), patch);
+                h.Patch(target, prefix: after ? null : method, postfix: after ? method : null);
             }
             catch (Exception e)
             {
@@ -82,8 +78,6 @@ namespace S1PortuguesBR
             __result = clip;
             return false;
         }
-
-        private static void SettingsOpened(SettingsScreen __instance) => LanguageSetting.Attach(__instance);
 
         private static bool InCasino(TMP_Text t)
         {
@@ -176,28 +170,13 @@ namespace S1PortuguesBR
 
         private static void DialogueNode(DialogueCanvas __instance, ref string __2)
         {
-            Typewriter.Add(__instance.dialogueText.GetInstanceID());
+            Typewriter.Add(__instance._dialogueText.GetInstanceID());
             __2 = Translator.Display(__2);
         }
 
-        // The stage text is processed inside a coroutine, so the call data itself is switched.
-        private static void CallStart(CallInterface __instance, PhoneCallData data)
-        {
-            Typewriter.Add(__instance.MainText.GetInstanceID());
-            if (data == null || data.Stages == null)
-                return;
-            foreach (PhoneCallData.Stage stage in data.Stages)
-                stage.Text = Translator.Enabled ? Translator.Display(stage.Text) : Translator.ToEnglish(stage.Text);
-        }
-
-        private static void MixName(NewMixScreen __instance) => MixNames.Apply(__instance);
+        private static void CallStart(CallInterface __instance) => Typewriter.Add(__instance.MainText.GetInstanceID());
 
         private static void HintText(ref string __0)
-        {
-            __0 = Translator.Display(__0);
-        }
-
-        private static void HintMessage(ref string __0)
         {
             __0 = Translator.Display(__0);
         }

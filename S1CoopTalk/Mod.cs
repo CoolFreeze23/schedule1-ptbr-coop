@@ -18,7 +18,7 @@ using MelonLoader;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-[assembly: MelonInfo(typeof(S1CoopTalk.Mod), "S1 Co-op Talk", "1.1.0", "Alvin")]
+[assembly: MelonInfo(typeof(S1CoopTalk.Mod), "S1 Co-op Talk", "2.0.0", "CoolFreeze23")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 
 namespace S1CoopTalk
@@ -33,14 +33,21 @@ namespace S1CoopTalk
         private static MelonPreferences_Entry<string> _pingKey;
         private static MelonPreferences_Entry<string> _chatKey;
         public static string HistoryKeyName => _historyKey.Value;
-        private const string ModVersion = "1.1.0";
+        private const string ModVersion = "2.0.0";
+        private const float AskEvery = 10f;
+        private const int MostAsks = 6;
 
         // Set while showing a line that came from another player, so it is not sent back out.
         private static bool _receiving;
         private static readonly Dictionary<string, float> LastBubble = new Dictionary<string, float>();
         private static readonly HashSet<string> ModdedPlayers = new HashSet<string>();
+        // Whose hello or answer came in since this player's own hello.
+        private static readonly HashSet<string> Heard = new HashSet<string>();
         private static float _nextPoll;
-        private static bool _wasArrested, _announced, _warned;
+        private static bool _wasArrested, _warned;
+        private static string _announcedAs;
+        private static float _nextAsk;
+        private static int _asks;
         private static float _inGameSince = -1f;
 
         public override void OnInitializeMelon()
@@ -59,14 +66,13 @@ namespace S1CoopTalk
             Patch(h, typeof(WorldspaceDialogueRenderer), nameof(WorldspaceDialogueRenderer.ShowText), nameof(OnBubble));
             Patch(h, typeof(CallInterface), nameof(CallInterface.StartCall), nameof(OnCallStart));
             Patch(h, typeof(CallInterface), "ShowStage", nameof(OnCallStage));
-            Patch(h, typeof(Customer), nameof(Customer.ProcessHandover), nameof(OnHandover));
             MethodInfo save = AccessTools.Method(typeof(SaveManager), nameof(SaveManager.Save), new[] { typeof(string) });
             if (save != null)
                 h.Patch(save, prefix: new HarmonyMethod(typeof(Mod), nameof(OnSave)));
             Patch(h, typeof(DailySummary), nameof(DailySummary.Open), nameof(OnDayEnd));
-            Net.Install(h);
             Sync.Install(h);
-            Repairs.Install(h, MelonPreferences.GetCategory("S1CoopTalk"));
+            Repairs.Install(h, cat);
+            Features.Install(cat);
 #if DEVUDP
             DevLink.Start();
 #endif
@@ -96,19 +102,26 @@ namespace S1CoopTalk
         {
             bool inGame = sceneName == "Main" || sceneName == "Tutorial";
             _inGameSince = inGame ? Time.unscaledTime : -1f;
-            _announced = _warned = false;
+            _warned = false;
+            _announcedAs = null;
             ModdedPlayers.Clear();
+            Net.Reset();
             Team.Reset();
             Sync.OnSceneChanged(inGame);
             Repairs.OnSceneChanged();
+            Features.OnSceneChanged();
+            Chat.Reset();
+            Feed.Reset();
             if (inGame)
                 Feed.Ensure();
         }
 
         public override void OnUpdate()
         {
+            Net.Tick();
             Feed.Tick();
             Repairs.Tick();
+            Features.Tick(_inGameSince >= 0f);
             if (_inGameSince < 0f)
                 return;
 
@@ -156,7 +169,7 @@ namespace S1CoopTalk
         // ---- Things this player does ----
 
         private static string NpcId(NPC npc) => npc != null ? npc.ID : "";
-        private static string NpcName(NPC npc) => npc != null ? npc.FullName : "";
+        private static string NpcName(NPC npc) => npc != null ? Text.ToEnglish(npc.LongDisplayName) : "";
 
         private static void OnDialogueNode(DialogueHandler diag, string dialogueText)
         {
@@ -172,7 +185,7 @@ namespace S1CoopTalk
             if (choices == null || choiceIndex < 0 || choiceIndex >= choices.Count)
                 return;
             NPC npc = __instance.NPC;
-            Net.Send(Net.Choice, Net.LocalName, NpcId(npc), NpcName(npc), Text.ToEnglish(choices[choiceIndex].ChoiceText));
+            Net.Send(Net.Choice, Net.LocalName, NpcId(npc), NpcName(npc), Text.ToEnglish(choices[choiceIndex].GetDisplayText()));
         }
 
         private static void OnBubble(WorldspaceDialogueRenderer __instance, string text)
@@ -189,13 +202,13 @@ namespace S1CoopTalk
             LastBubble[key] = Time.unscaledTime;
             if (LastBubble.Count > 200)
                 LastBubble.Clear();
-            Net.Send(Net.Bubble, Net.LocalName, npc.ID, npc.FullName, Text.ToEnglish(text));
+            Net.Send(Net.Bubble, Net.LocalName, npc.ID, NpcName(npc), Text.ToEnglish(text));
         }
 
         private static void OnCallStart(PhoneCallData data, CallerID caller)
         {
             string name = caller != null ? caller.Name : data?.CallerID?.Name;
-            Net.Send(Net.CallStart, Net.LocalName, "", name ?? "", "");
+            Net.Send(Net.CallStart, Net.LocalName, "", Text.ToEnglish(name ?? ""), "");
         }
 
         private static void OnCallStage(CallInterface __instance, int stageIndex)
@@ -204,18 +217,38 @@ namespace S1CoopTalk
             if (data == null || data.Stages == null || stageIndex < 0 || stageIndex >= data.Stages.Length)
                 return;
             string name = data.CallerID != null ? data.CallerID.Name : "";
-            Net.Send(Net.CallLine, Net.LocalName, "", name, Text.ToEnglish(data.Stages[stageIndex].Text));
+            PhoneCallData.Stage stage = data.Stages[stageIndex];
+            string line = stage.LocalizedText != null && !stage.LocalizedText.IsEmpty ? stage.LocalizedText.GetLocalizedString() : stage._text;
+            Net.Send(Net.CallLine, Net.LocalName, "", Text.ToEnglish(name), Text.ToEnglish(line));
         }
 
-        private static void OnHandover(Customer __instance, Contract contract, bool handoverByPlayer)
+        // Messages go by player name, so everyone is told again should the host settle on another one. Waiting for the
+        // world means that whatever the others send in return can be used right away.
+        private static void Announce(Player p)
         {
-            if (!handoverByPlayer || contract == null)
+            string name = p.PlayerName;
+            if (string.IsNullOrEmpty(name) || name == _announcedAs || !(Peers.WorldReady || Time.unscaledTime - _inGameSince > 40f))
                 return;
-            NPC npc = __instance.NPC;
-            string payment = contract.Payment.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            Net.Send(Net.Sale, Net.LocalName, NpcId(npc), NpcName(npc), payment);
-            if (!Echo.Value)
-                Chat.CountSale(Net.LocalName, payment);
+            _announcedAs = name;
+            Heard.Clear();
+            _nextAsk = Time.unscaledTime + AskEvery;
+            _asks = 0;
+            Greet(Net.Hello);
+        }
+
+        private static void Greet(string type) => Net.Send(type, Net.LocalName, HostMark, Store.HostKey, VersionTag);
+
+        // The hello or the answer to it can get lost. Whoever has just come in asks again for a minute while somebody here
+        // is silent. What they said while this game was still loading does not count, because it answers nothing. It is not
+        // another hello, because that would make the others send everything they have again.
+        private static void AskAgain()
+        {
+            if (_announcedAs == null || _asks >= MostAsks || Time.unscaledTime < _nextAsk)
+                return;
+            _asks++;
+            _nextAsk = Time.unscaledTime + AskEvery;
+            if (Peers.Others().Exists(p => !Heard.Contains(p.PlayerName)))
+                Greet(Net.HelloAsk);
         }
 
         private static void PollLocalPlayer()
@@ -224,11 +257,8 @@ namespace S1CoopTalk
             if (p == null)
                 return;
 
-            if (!_announced)
-            {
-                _announced = true;
-                Net.Send(Net.Hello, Net.LocalName, HostMark, "", VersionTag);
-            }
+            Announce(p);
+            AskAgain();
 
             bool arrested = p.IsArrested;
             if (arrested && !_wasArrested)
@@ -260,20 +290,29 @@ namespace S1CoopTalk
                     Items.HandleItemBack(who, body);
                     break;
                 case Net.Hello:
+                    Heard.Add(who);
+                    Store.NoteHost(npcId, npcName);
+                    Peers.Note(who, body, npcId == "host", true);
                     NoteHost(npcId, body);
                     CheckVersion(who, body);
                     bool isNew = ModdedPlayers.Add(who);
                     if (isNew)
                         Feed.System(string.Format(Text.Ui("joined"), who));
-                    // Late joiners also need to hear about the players already here. Someone rejoining is not new to
-                    // the host, but has forgotten everything, including that the host has this mod.
-                    if (isNew || Il2CppFishNet.InstanceFinder.IsServer)
-                        Net.Send(Net.HelloBack, Net.LocalName, HostMark, "", VersionTag);
+                    // Late joiners also need to hear about the players already here. Someone rejoining is not new, but has
+                    // forgotten everything, including who has this mod.
+                    if (_announcedAs != null)
+                        Greet(Net.HelloBack);
                     break;
                 case Net.HelloBack:
+                case Net.HelloAsk:
+                    Heard.Add(who);
+                    Store.NoteHost(npcId, npcName);
+                    Peers.Note(who, body, npcId == "host", false);
                     NoteHost(npcId, body);
                     CheckVersion(who, body);
                     ModdedPlayers.Add(who);
+                    if (type == Net.HelloAsk && _announcedAs != null)
+                        Greet(Net.HelloBack);
                     break;
                 case Net.ActivityEnd:
                     Team.ClearActivity(who);
@@ -296,10 +335,7 @@ namespace S1CoopTalk
                     Chat.ShowChat(who, body);
                     break;
                 case Net.CashSend:
-                    Chat.ReceiveCash(who, npcId, npcName, body);
-                    break;
-                case Net.CashAck:
-                    Chat.ReceiveAck(npcId, npcName);
+                    Give.ReceiveCash(who, npcId, npcName, body);
                     break;
                 case Net.Saved:
                     Feed.System(Text.Ui("saved"));
@@ -324,8 +360,8 @@ namespace S1CoopTalk
                     Feed.Speech(string.Format(Text.Ui("call_line"), npcShown, who), Text.Display(body), Feed.PhoneColor);
                     break;
                 case Net.Sale:
-                    Chat.CountSale(who, body);
-                    Feed.System(string.Format(Text.Ui("sale"), who, npcShown, Text.Display("$" + FormatMoney(body))));
+                    Score.Count(who, body);
+                    Feed.System(string.Format(Text.Ui("sale"), who, npcShown, Text.Money(body)));
                     break;
                 case Net.Arrested:
                     Feed.Alert(string.Format(Text.Ui("arrested"), who));
@@ -333,10 +369,13 @@ namespace S1CoopTalk
                 case Net.Died:
                     Feed.Alert(string.Format(Text.Ui("died"), who));
                     break;
+                default:
+                    Net.Dispatch(f);
+                    break;
             }
         }
 
-        private static void OnDayEnd() => Chat.ShowScoreboard();
+        private static void OnDayEnd() => Me.RaiseDayEnded();
 
         private static string VersionTag => ModVersion + "/" + Application.version;
         private static string HostMark => Il2CppFishNet.InstanceFinder.IsServer ? "host" : "";
@@ -359,13 +398,6 @@ namespace S1CoopTalk
         {
             if (PersistentSingleton<Lobby>.Instance != null && PersistentSingleton<Lobby>.Instance.IsHost)
                 Net.Send(Net.Saved, Net.LocalName, "", "", "");
-        }
-
-        private static string FormatMoney(string amount)
-        {
-            return float.TryParse(amount, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v)
-                ? Mathf.RoundToInt(v).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture)
-                : amount;
         }
 
         private static void ShowBubble(string npcId, string body)
